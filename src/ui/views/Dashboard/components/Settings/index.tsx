@@ -29,8 +29,6 @@ import { ReactComponent as RcIconEcosystemCC } from 'ui/assets/settings/echosyst
 import { ReactComponent as RcIconRabbyMobileCC } from 'ui/assets/settings/IconMobileSync-cc.svg';
 import { ReactComponent as RCIconBiometric } from 'ui/assets/dashboard/settings/biometric.svg';
 import { ReactComponent as RcIconPerps } from 'ui/assets/dashboard/panel/perps-float-cc.svg';
-import IconDiscordHover from 'ui/assets/discord-hover.svg';
-import { ReactComponent as RcIconDiscord } from 'ui/assets/discord.svg';
 import IconTwitterHover from 'ui/assets/twitter-hover.svg';
 import { ReactComponent as RcIconTwitter } from 'ui/assets/twitter.svg';
 import { ReactComponent as RcIconClear } from 'ui/assets/icon-clear.svg';
@@ -60,6 +58,7 @@ import { ReactComponent as RcIconI18n } from 'ui/assets/dashboard/settings/i18n.
 import { ReactComponent as RcIconRemovedToken } from 'ui/assets/settings/removed-token.svg';
 import { ReactComponent as RcIconFeedback } from 'ui/assets/dashboard/settings/feedback.svg';
 import { ReactComponent as RcIconWarning } from 'ui/assets/warning-cc.svg';
+import { ReactComponent as RcIconClearSigningCC } from 'ui/assets/dashboard/settings/clear-signing-cc.svg';
 import { ReactComponent as RcIconDataAnalysisCC } from 'ui/assets/dashboard/settings/data-analysis-cc.svg';
 import { ReactComponent as RcIconExtraFeeProtectionCC } from 'ui/assets/dashboard/settings/extra-fee-protection-cc.svg';
 import { ReactComponent as RcIconInfoCC } from 'ui/assets/info-cc.svg';
@@ -83,7 +82,6 @@ import { useMemoizedFn } from 'ahooks';
 import RateModalTriggerOnSettings from '@/ui/component/RateModal/RateModalTriggerOnSettings';
 import { useMakeMockDataForRateGuideExposure } from '@/ui/component/RateModal/hooks';
 import { PwdForNonWhitelistedTxModal } from '@/ui/component/Whitelist/Modal';
-import AuthenticationModalPromise from '@/ui/component/AuthenticationModal';
 import { isExtraFeeProtectionOn } from '@/utils/extraFeeProtection';
 import { useCurrency } from '@/ui/hooks/useCurrency';
 import { useExtensionUpdateSettingsCard } from '@/ui/hooks/useExtensionUpdateSettingsCard';
@@ -205,7 +203,11 @@ const OpenApiModal = ({
     <div
       className={clsx('openapi-modal', { show: isVisible, hidden: !visible })}
     >
-      <PageHeader forceShowBack onBack={handleCancel}>
+      <PageHeader
+        forceShowBack
+        onBack={handleCancel}
+        className="pt-0 mb-[28px]"
+      >
         {title}
       </PageHeader>
       <Form onFinish={handleSubmit} form={form}>
@@ -296,7 +298,7 @@ const DappAccountModal = ({
       <PageHeader
         closeable
         onClose={handleCancel}
-        className="text-[16px] leading-[19px] mb-[20px]"
+        className="pt-0 text-[16px] leading-[19px] mb-[20px]"
         closeCn={'top-[-1px]'}
       >
         {t('page.dashboard.settings.DappAccount.title')}
@@ -373,7 +375,11 @@ const ResetAccountModal = ({
         hidden: !visible,
       })}
     >
-      <PageHeader forceShowBack onBack={handleCancel}>
+      <PageHeader
+        forceShowBack
+        onBack={handleCancel}
+        className="pt-0 mb-[28px]"
+      >
         {t('page.dashboard.settings.clearPending')}
       </PageHeader>
       <div>
@@ -483,7 +489,11 @@ const AutoLockModal = ({
         hidden: !visible,
       })}
     >
-      <PageHeader forceShowBack onBack={handleCancel}>
+      <PageHeader
+        forceShowBack
+        onBack={handleCancel}
+        className="pt-0 mb-[28px]"
+      >
         {t('page.dashboard.settings.autoLockTime')}
       </PageHeader>
       <div className="auto-lock-option-list">
@@ -556,7 +566,11 @@ const SwitchLangModal = ({
         hidden: !visible,
       })}
     >
-      <PageHeader forceShowBack onBack={handleCancel}>
+      <PageHeader
+        forceShowBack
+        onBack={handleCancel}
+        className="pt-0 mb-[28px]"
+      >
         {t('page.dashboard.settings.settings.currentLanguage')}
       </PageHeader>
       <div className="auto-lock-option-list">
@@ -597,11 +611,11 @@ const SwitchLangModal = ({
 //           rightIcon={
 //             <ThemeIcon
 //               src={RcIconArrowCCRight}
-//               className="icon icon-arrow-right w-20 h-20 text-[#109D63]"
+//               className="icon icon-arrow-right w-20 h-20 text-r-green-default"
 //             />
 //           }
 //           onClick={onClick}
-//           className="bg-[rgba(16,157,99,0.20)] text-[#109D63] hover:border-[#109D63] font-medium"
+//           className="bg-[rgba(16,157,99,0.20)] text-r-green-default hover:border-r-green-default font-medium"
 //         >
 //           {t('page.dashboard.settings.claimFreeGasBadge')}
 //         </Field>
@@ -619,6 +633,40 @@ type SettingItem = {
   description?: React.ReactNode;
   rightIcon?: React.ReactNode;
   onClick?: (...args: any[]) => any;
+};
+
+/**
+ * Setting title followed by an ⓘ tooltip icon. The icon is kept on the same
+ * line as the last word (or last character for text without spaces, e.g.
+ * CJK), so a title that wraps neither pushes the icon to the right edge nor
+ * leaves it alone on a new line.
+ */
+const TitleWithInfoTooltip = ({
+  title,
+  tooltip,
+}: {
+  title: string;
+  tooltip: React.ReactNode;
+}) => {
+  const text = title.trimEnd();
+  const lastSpace = text.lastIndexOf(' ');
+  const chars = Array.from(text);
+  const head =
+    lastSpace >= 0 ? text.slice(0, lastSpace + 1) : chars.slice(0, -1).join('');
+  const tail =
+    lastSpace >= 0 ? text.slice(lastSpace + 1) : chars.slice(-1).join('');
+
+  return (
+    <span>
+      {head}
+      <span className="whitespace-nowrap">
+        {tail}
+        <TooltipV6 overlayClassName="rectangle" title={tooltip}>
+          <RcIconInfoCC className="inline-block align-middle ml-[4px] w-[14px] h-[14px] text-r-neutral-foot hover:text-r-blue-default" />
+        </TooltipV6>
+      </span>
+    </span>
+  );
 };
 
 const SettingsInner = ({
@@ -646,11 +694,12 @@ const SettingsInner = ({
   const [connectedDappsVisible, setConnectedDappsVisible] = useState(false);
   const [feedbackVisible, setFeedbackVisible] = useState(false);
   const [isShowDappAccountModal, setIsShowDappAccountModal] = useState(false);
-  const [biometricSupported, setBiometricSupported] = useState(false);
   const [biometricBusy, setBiometricBusy] = useState(false);
   const [perpsWidgetEnabled, setPerpsWidgetEnabled] = useState(false);
   const [perpsWidgetBusy, setPerpsWidgetBusy] = useState(false);
   const [dataAnalysisPending, setDataAnalysisPending] = useState(false);
+  const [clearSigningPending, setClearSigningPending] = useState(false);
+  const [extraFeePending, setExtraFeePending] = useState(false);
 
   const [perpsIncludeWatchForTest, setPerpsIncludeWatchForTest] = useState(
     () => localStorage.getItem(PERPS_TEST_INCLUDE_WATCH_KEY) === '1'
@@ -669,6 +718,9 @@ const SettingsInner = ({
 
   const isEnabledDappAccount = useRabbySelector(
     (state) => state.preference.isEnabledDappAccount
+  );
+  const isLedgerClearSigningEnabled = useRabbySelector(
+    (state) => !!state.preference.isLedgerClearSigningEnabled
   );
   const isExtraFeeProtectionEnabled = useRabbySelector((state) =>
     isExtraFeeProtectionOn(state.preference.isExtraFeeProtectionEnabled)
@@ -716,21 +768,17 @@ const SettingsInner = ({
   });
 
   const handleToggleExtraFeeProtection = useMemoizedFn(async () => {
-    if (!isExtraFeeProtectionEnabled) {
-      await dispatch.preference.enableExtraFeeProtection();
-      return;
-    }
     try {
-      await AuthenticationModalPromise({
-        title: t('page.dashboard.settings.settings.extraFeeProtection'),
-        confirmText: t('global.confirm'),
-        cancelText: t('global.Cancel'),
-        validationHandler: (password: string) =>
-          dispatch.preference.disableExtraFeeProtection(password),
-        wallet,
-      });
-    } catch (e) {
-      // cancelled: protection stays on
+      setExtraFeePending(true);
+      if (isExtraFeeProtectionEnabled) {
+        await dispatch.preference.disableExtraFeeProtection();
+      } else {
+        await dispatch.preference.enableExtraFeeProtection();
+      }
+    } catch (error) {
+      message.error((error as Error)?.message || 'Failed to update setting');
+    } finally {
+      setExtraFeePending(false);
     }
   });
 
@@ -742,24 +790,10 @@ const SettingsInner = ({
     }
   });
 
+  // Biometric unlock is being sunset: the setting can only be turned off.
   const handleToggleBiometricUnlock = useMemoizedFn(
     async (checked: boolean) => {
       if (checked) {
-        if (!biometricSupported) {
-          message.error(
-            t('page.dashboard.settings.biometricUnlockUnsupported')
-          );
-          return;
-        }
-        setBiometricBusy(true);
-        try {
-          await wallet.openBiometricUnlockSetupWindow({ from: 'settings' });
-        } finally {
-          setBiometricBusy(false);
-        }
-        if (getUiType().isPop) {
-          window.close();
-        }
         return;
       }
 
@@ -779,6 +813,32 @@ const SettingsInner = ({
     }
   );
 
+  // Debug Kits only (stripped from production builds): biometric unlock can no
+  // longer be enabled from the regular settings, so keep a way to set it up
+  // for testing.
+  const handleDebugToggleBiometricUnlock = useMemoizedFn(
+    async (checked: boolean) => {
+      if (!checked) {
+        await handleToggleBiometricUnlock(false);
+        return;
+      }
+
+      if (!(await isBiometricUnlockSupported())) {
+        message.error(t('page.dashboard.settings.biometricUnlockUnsupported'));
+        return;
+      }
+      setBiometricBusy(true);
+      try {
+        await wallet.openBiometricUnlockSetupWindow({ from: 'settings' });
+      } finally {
+        setBiometricBusy(false);
+      }
+      if (getUiType().isPop) {
+        window.close();
+      }
+    }
+  );
+
   const handleTogglePerpsWidget = useMemoizedFn(async (checked: boolean) => {
     setPerpsWidgetBusy(true);
     try {
@@ -790,6 +850,19 @@ const SettingsInner = ({
       setPerpsWidgetBusy(false);
     }
   });
+
+  const handleToggleLedgerClearSigning = useMemoizedFn(
+    async (checked: boolean) => {
+      try {
+        setClearSigningPending(true);
+        await dispatch.preference.setIsLedgerClearSigningEnabled(checked);
+      } catch (error) {
+        message.error((error as Error)?.message || 'Failed to update setting');
+      } finally {
+        setClearSigningPending(false);
+      }
+    }
+  );
 
   const handleToggleUserDataTrackingOptOut = useMemoizedFn(
     async (checked: boolean) => {
@@ -842,18 +915,6 @@ const SettingsInner = ({
       });
     }
   };
-
-  useEffect(() => {
-    let mounted = true;
-    isBiometricUnlockSupported().then((supported) => {
-      if (mounted) {
-        setBiometricSupported(supported);
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   useEffect(() => {
     wallet
@@ -952,23 +1013,26 @@ const SettingsInner = ({
     settings: {
       label: t('page.dashboard.settings.settings.label'),
       items: [
-        {
-          leftIcon: RCIconBiometric,
-          leftIconClassName: 'text-r-neutral-body',
-          className: 'js-setting-biometric',
-          content: t('page.dashboard.settings.settings.biometricUnlock'),
-          rightIcon: (
-            <Switch
-              checked={!!biometricUnlockEnabled}
-              disabled={
-                biometricBusy ||
-                (!biometricSupported && !biometricUnlockEnabled)
-              }
-              loading={biometricBusy}
-              onChange={handleToggleBiometricUnlock}
-            />
-          ),
-        },
+        // Biometric unlock is being sunset: only shown to users who already
+        // enabled it, so they can turn it off.
+        ...(biometricUnlockEnabled
+          ? [
+              {
+                leftIcon: RCIconBiometric,
+                leftIconClassName: 'text-r-neutral-body',
+                className: 'js-setting-biometric',
+                content: t('page.dashboard.settings.settings.biometricUnlock'),
+                rightIcon: (
+                  <Switch
+                    checked
+                    disabled={biometricBusy}
+                    loading={biometricBusy}
+                    onChange={handleToggleBiometricUnlock}
+                  />
+                ),
+              },
+            ]
+          : []),
         {
           leftIcon: RcIconPerps,
           leftIconClassName: 'text-r-neutral-body',
@@ -1000,22 +1064,32 @@ const SettingsInner = ({
           leftIcon: RcIconExtraFeeProtectionCC,
           leftIconClassName: 'text-r-neutral-body',
           content: (
-            <span className="flex items-center gap-[4px]">
-              {t('page.dashboard.settings.settings.extraFeeProtection')}
-              <TooltipV6
-                overlayClassName="rectangle"
-                title={t(
-                  'page.dashboard.settings.settings.extraFeeProtectionDesc'
-                )}
-              >
-                <RcIconInfoCC className="w-[14px] h-[14px] text-r-neutral-foot hover:text-r-blue-default" />
-              </TooltipV6>
-            </span>
+            <TitleWithInfoTooltip
+              title={t('page.dashboard.settings.settings.extraFeeProtection')}
+              tooltip={t(
+                'page.dashboard.settings.settings.extraFeeProtectionDesc'
+              )}
+            />
           ),
           rightIcon: (
             <Switch
               checked={isExtraFeeProtectionEnabled}
               onChange={handleToggleExtraFeeProtection}
+              loading={extraFeePending}
+              disabled={extraFeePending}
+            />
+          ),
+        },
+        {
+          leftIcon: RcIconClearSigningCC,
+          leftIconClassName: 'text-r-neutral-body',
+          content: t('page.dashboard.settings.settings.ledgerClearSigning'),
+          rightIcon: (
+            <Switch
+              checked={isLedgerClearSigningEnabled}
+              onChange={handleToggleLedgerClearSigning}
+              loading={clearSigningPending}
+              disabled={clearSigningPending}
             />
           ),
         },
@@ -1032,7 +1106,14 @@ const SettingsInner = ({
         {
           leftIcon: RcIconDataAnalysisCC,
           leftIconClassName: 'text-r-neutral-body',
-          content: t('page.dashboard.settings.settings.dataAnalysis'),
+          content: (
+            <TitleWithInfoTooltip
+              title={t('page.dashboard.settings.settings.helpImproveRabby')}
+              tooltip={t(
+                'page.dashboard.settings.settings.helpImproveRabbyDesc'
+              )}
+            />
+          ),
           rightIcon: (
             <Switch
               checked={!userDataTrackingOptOut}
@@ -1198,6 +1279,19 @@ const SettingsInner = ({
     debugkits: {
       label: 'Debug Kits (Not present on production)',
       items: [
+        {
+          leftIcon: RCIconBiometric,
+          leftIconClassName: 'text-r-neutral-body',
+          content: <span>Biometric Unlock (for testing)</span>,
+          rightIcon: (
+            <Switch
+              checked={!!biometricUnlockEnabled}
+              disabled={biometricBusy}
+              loading={biometricBusy}
+              onChange={handleDebugToggleBiometricUnlock}
+            />
+          ),
+        },
         {
           leftIcon: RcIconServerCC,
           content: (
@@ -1374,7 +1468,7 @@ const SettingsInner = ({
                 {process.env.release}
                 <span
                   className={clsx(
-                    'text-[#ec5151] ml-2',
+                    'text-r-red-default ml-2',
                     !hasNewVersion && 'hidden'
                   )}
                 >
@@ -1438,21 +1532,6 @@ const SettingsInner = ({
                 />
                 <ThemeIcon
                   src={IconTwitterHover}
-                  className="w-0 h-0 overflow-hidden group-hover:w-20 group-hover:h-20"
-                />
-              </a>
-              <a
-                href="https://discord.com/invite/seFBCWmUre"
-                target="_blank"
-                rel="noreferrer"
-                className="ml-12 group"
-              >
-                <ThemeIcon
-                  src={RcIconDiscord}
-                  className="w-20 overflow-hidden group-hover:w-0 group-hover:h-0 "
-                />
-                <ThemeIcon
-                  src={IconDiscordHover}
                   className="w-0 h-0 overflow-hidden group-hover:w-20 group-hover:h-20"
                 />
               </a>
@@ -1527,8 +1606,12 @@ const SettingsInner = ({
                       }
                       onClick={data.onClick}
                       className={clsx(
+                        'bg-r-neutral-card-2 px-16 py-0 min-h-[52px] hover:bg-[rgba(134,151,255,0.2)]',
+                        // One rounded group; a hovered row is rounded on its own.
+                        'rounded-none first:rounded-t-[6px] last:rounded-b-[6px] hover:rounded-[6px]',
                         data.className,
-                        data.description ? 'has-desc' : null
+                        data.description &&
+                          'has-desc pt-12 items-start [&>.field-slot]:overflow-visible'
                       )}
                     >
                       {data.content}

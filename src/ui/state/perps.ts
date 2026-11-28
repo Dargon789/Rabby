@@ -266,6 +266,7 @@ export interface PerpsState {
   // Static spot metadata (token list + pair universe); fetched once on login.
   spotMeta: SpotMeta | null;
   userAbstraction: UserAbstractionResp;
+  userAbstractionStatus: 'idle' | 'loading' | 'ready' | 'error';
   historicalOrders: UserHistoricalOrders[];
   userFunding: WsUserFunding['fundings'];
   nonFundingLedgerUpdates: UserNonFundingLedgerUpdates[];
@@ -353,6 +354,11 @@ let marketDataInFlight: Promise<void> | null = null;
 
 const stakingSummaryInFlight = new Map<string, Promise<void>>();
 const portfolioInFlight = new Map<string, Promise<void>>();
+
+// Address the simple-mode user-data channels currently follow. The wallet
+// home subscribes before the perps page logs in; re-subscribing the same
+// channels would make the userFills snapshot re-fetch the fill history.
+let simpleUserDataAddress: string | null = null;
 
 // The `portfolio` info endpoint ignores any period parameter and always
 // returns all periods at once, so 1D/1W/1M/All is a client-side slice —
@@ -456,6 +462,7 @@ export const getDefaultPerpsState = (): PerpsState =>
     openOrders: [],
     historicalOrders: [],
     userAbstraction: 'default',
+    userAbstractionStatus: 'idle',
     spotState: {
       accountValue: '0',
       availableToTrade: '0',
@@ -981,6 +988,8 @@ const perpsReducers = definePerpsReducers({
             stakingStatus: 'idle' as const,
             isSpotStateReady: false,
             isUserDataReady: false,
+            clearinghouseState: null,
+            userAbstractionStatus: 'idle' as const,
             // Per-dex frames are keyed by dex, not address; leftovers from
             // the previous account would be re-aggregated into this one and
             // their newer timestamps could make the WS path drop this
@@ -1322,6 +1331,9 @@ const createPerpsEffects = (dispatch: PerpsDispatch) => ({
     const isStillCurrent = () =>
       usePerpsStore.getState().currentPerpsAccount?.address?.toLowerCase() ===
       target.toLowerCase();
+    if (isStillCurrent()) {
+      dispatch.perps.patchState({ userAbstractionStatus: 'loading' });
+    }
     try {
       const sdk = getPerpsSDK();
       const userAbstraction = await sdk.info.getUserAbstraction(target);
@@ -1329,7 +1341,10 @@ const createPerpsEffects = (dispatch: PerpsDispatch) => ({
       // a response for the account switched away from must not overwrite the
       // newly-selected account's userAbstraction.
       if (!isStillCurrent()) return;
-      dispatch.perps.patchState({ userAbstraction: userAbstraction });
+      dispatch.perps.patchState({
+        userAbstraction,
+        userAbstractionStatus: 'ready',
+      });
     } catch (error) {
       console.error('Failed to fetch user abstraction:', error);
       // Same guard: a late failure for the previous account must not reset
@@ -1337,6 +1352,7 @@ const createPerpsEffects = (dispatch: PerpsDispatch) => ({
       if (!isStillCurrent()) return;
       dispatch.perps.patchState({
         userAbstraction: UserAbstractionResp.default,
+        userAbstractionStatus: 'error',
       });
     }
   },
@@ -1503,11 +1519,18 @@ const createPerpsEffects = (dispatch: PerpsDispatch) => ({
     }
 
     // 订阅实时数据更新
-    dispatch.perps.subscribeToUserData({
-      address: account.address,
-      type: account.type,
-      isPro,
-    });
+    // Simple mode keeps channels already following this address. Pro always
+    // re-subscribes: resetProAccountInfo clears its data without unsubscribing,
+    // and only fresh snapshots refill it.
+    const alreadySubscribed =
+      !isPro && simpleUserDataAddress === account.address.toLowerCase();
+    if (!alreadySubscribed) {
+      dispatch.perps.subscribeToUserData({
+        address: account.address,
+        type: account.type,
+        isPro,
+      });
+    }
 
     // dispatch.perps.startPolling(undefined);
     dispatch.perps.fetchUserAbstraction(account.address);
@@ -1876,7 +1899,13 @@ const createPerpsEffects = (dispatch: PerpsDispatch) => ({
     } = sdk.ws.subscribeToAllDexsClearinghouseState(address, (data) => {
       const { clearinghouseStates } = data;
       const user = (data as any).user;
-      if (!isSameAddress(user, address)) {
+      if (
+        !isSameAddress(user, address) ||
+        !isSameAddress(
+          address,
+          usePerpsStore.getState().currentPerpsAccount?.address || ''
+        )
+      ) {
         return;
       }
       // Drop the frame if max-time isn't newer than what we have; otherwise
@@ -1931,7 +1960,13 @@ const createPerpsEffects = (dispatch: PerpsDispatch) => ({
     const { unsubscribe: unsubscribeSpotState } = sdk.ws.subscribeToSpotState(
       (data) => {
         const { spotState, user } = data;
-        if (!isSameAddress(user, address)) {
+        if (
+          !isSameAddress(user, address) ||
+          !isSameAddress(
+            address,
+            usePerpsStore.getState().currentPerpsAccount?.address || ''
+          )
+        ) {
           return;
         }
 
@@ -2086,6 +2121,7 @@ const createPerpsEffects = (dispatch: PerpsDispatch) => ({
     dispatch.perps.patchState({
       wsSubscriptions: [...rootState.perps.wsSubscriptions, ...subscriptions],
     });
+    simpleUserDataAddress = isPro ? null : address.toLowerCase();
   },
 
   // startPolling(_: void | undefined, rootState: PerpsRootState) {
@@ -2116,6 +2152,7 @@ const createPerpsEffects = (dispatch: PerpsDispatch) => ({
       }
     });
     dispatch.perps.patchState({ wsSubscriptions: [] });
+    simpleUserDataAddress = null;
   },
 
   logout() {

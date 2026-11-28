@@ -8,7 +8,6 @@ import { customTestnetTokenToTokenItem } from '@/ui/utils/token';
 import { findChain, isSameTesnetToken, updateChainStore } from '@/utils/chain';
 import { CHAINS_ENUM } from '@debank/common';
 import { intToHex } from '@ethereumjs/util';
-import { abiERC1155, abiERC721 } from '@metamask/metamask-eth-abis';
 import { GasLevel, ParseTxResponse, Tx } from 'background/service/openapi';
 import {
   createPersistStore,
@@ -23,6 +22,7 @@ import {
   createClient,
   decodeFunctionData,
   defineChain,
+  erc1155Abi,
   erc20Abi,
   erc721Abi,
   getContract,
@@ -48,6 +48,19 @@ import dayjs from 'dayjs';
 // import openapiService from './openapi';
 
 const MAX_READ_CONTRACT_TIME = 15_000;
+
+// viem's erc721Abi has no ERC-165 `supportsInterface`, which we use to detect
+// ERC-721 contracts.
+const erc721WithErc165Abi = [
+  ...erc721Abi,
+  {
+    type: 'function',
+    name: 'supportsInterface',
+    stateMutability: 'view',
+    inputs: [{ name: 'interfaceId', type: 'bytes4' }],
+    outputs: [{ name: '', type: 'bool' }],
+  },
+] as const;
 
 export interface TestnetChainBase {
   id: number;
@@ -158,13 +171,18 @@ class CustomTestnetService {
       }
     });
     this.store.customTestnet = coped;
-    const rpcStorage: RPCServiceStore = await storage.get('rpc');
+    // RPCService.init runs after this in restoreAppState, so the raw store may
+    // be missing or predate `customRPC`. Throwing here would fail the whole
+    // bootstrap, and RPCService.init would never get to recreate the store.
+    const rpcStorage: Partial<RPCServiceStore> | undefined = await storage.get(
+      'rpc'
+    );
+    const customRPC = rpcStorage?.customRPC ?? {};
     Object.values(this.store.customTestnet).forEach((chain) => {
+      const rpc = CUSTOM_RPC_ENABLED ? customRPC[chain.enum] : undefined;
       const config =
-        CUSTOM_RPC_ENABLED &&
-        rpcStorage.customRPC[chain.enum] &&
-        rpcStorage.customRPC[chain.enum]?.enable
-          ? { ...chain, rpcUrl: rpcStorage.customRPC[chain.enum].url }
+        rpc?.enable && typeof rpc.url === 'string'
+          ? { ...chain, rpcUrl: rpc.url }
           : chain;
       const client = createClientByChain(config);
       this.chains[chain.id] = client;
@@ -181,15 +199,19 @@ class CustomTestnetService {
       }
     });
   };
-  add = async (chain: TestnetChainBase) => {
-    return this._update(chain, true);
+  add = async (chain: TestnetChainBase, beforeCommit?: () => void) => {
+    return this._update(chain, true, beforeCommit);
   };
 
   update = async (chain: TestnetChainBase) => {
     return this._update(chain);
   };
 
-  _update = async (chain: TestnetChainBase, isAdd?: boolean) => {
+  _update = async (
+    chain: TestnetChainBase,
+    isAdd?: boolean,
+    beforeCommit?: () => void
+  ) => {
     chain.id = +chain.id;
     const local = findChain({
       id: +chain.id,
@@ -242,6 +264,7 @@ class CustomTestnetService {
         },
       };
     }
+    beforeCommit?.();
     const testnetChain = createTestnetChain(chain);
     this.store.customTestnet = {
       ...this.store.customTestnet,
@@ -914,7 +937,7 @@ class CustomTestnetService {
 
     const contract = getContract({
       address: tokenId as `0x${string}`,
-      abi: abiERC721,
+      abi: erc721WithErc165Abi,
       client,
     });
 
@@ -959,7 +982,7 @@ class CustomTestnetService {
 
     const contract = getContract({
       address: tokenId as `0x${string}`,
-      abi: abiERC1155,
+      abi: erc1155Abi,
       client,
     });
 
@@ -1102,7 +1125,7 @@ class CustomTestnetService {
 
     try {
       const tokenURI = await readContract(client, {
-        abi: abiERC1155,
+        abi: erc1155Abi,
         address: contractAddress as `0x${string}`,
         functionName: 'uri',
         args: [BigInt(tokenId)],
@@ -1397,7 +1420,7 @@ class CustomTestnetService {
         }
       } else if (details.type === TOKEN_STANDARD.ERC1155) {
         const parsedData = decodeFunctionData({
-          abi: abiERC1155,
+          abi: erc1155Abi,
           data: data as `0x${string}`,
         });
         if (!parsedData) {

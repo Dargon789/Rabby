@@ -227,6 +227,7 @@ export const ScreenshotContextMenu = () => {
       return (await wallet.getScreenshotShareAddress()) === true;
     } catch (error) {
       console.error('Failed to read share address preference', error);
+      // Fail closed: an unreadable preference may hide a saved opt-out.
       return false;
     }
   }, [wallet]);
@@ -408,7 +409,7 @@ export const ScreenshotContextMenu = () => {
               type="button"
               className={clsx(
                 'w-1/2 h-[48px] border-[1px] border-r-blue-default text-r-blue-default',
-                'hover:bg-[#8697FF1A] active:bg-[#0000001A]',
+                'hover:bg-r-blue-light-1 active:bg-r-neutral-black/10',
                 'rounded-[8px]',
                 'before:content-none',
                 'z-10',

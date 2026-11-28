@@ -4,7 +4,12 @@ import { useRabbyDispatch, useRabbySelector } from '@/ui/store';
 import { formatUsdValue, isSameAddress, useWallet } from '@/ui/utils';
 import { findChain, findChainByEnum, findChainByServerID } from '@/utils/chain';
 import { BridgeQuote, TokenItem } from '@rabby-wallet/rabby-api/dist/types';
+import type { BridgeAggregator } from '@/background/service/openapi';
 import { getQuoteList as getBridgeQuoteList } from '@rabby-wallet/rabby-bridge';
+import {
+  reportBridgeSdkError,
+  reportBridgeSdkException,
+} from '@/utils/bridge-sdk-report';
 import {
   useCallback,
   useEffect,
@@ -34,6 +39,10 @@ import { isQuoteReceiveValueTooLowForEarlyDisplay } from '@/ui/utils/quote';
 import { getRabbyFeeInfo } from '@/ui/views/Swap/hooks/fee';
 
 export const enableInsufficientQuote = true;
+
+// Stable fallback: aggregatorsList is a dependency of the quote request below,
+// so a fresh `[]` on every render would restart it.
+const EMPTY_AGGREGATORS: BridgeAggregator[] = [];
 
 export interface SelectedBridgeQuote extends Omit<BridgeQuote, 'tx'> {
   shouldApproveToken?: boolean;
@@ -214,22 +223,12 @@ export const useBridge = () => {
 
   const slippageObj = useBridgeSlippage();
 
-  const [recommendFromToken, setRecommendFromToken] = useState<TokenItem>();
-
-  const fillRecommendFromToken = useCallback(() => {
-    if (recommendFromToken) {
-      const targetChain = findChainByServerID(recommendFromToken?.chain);
-      if (targetChain) {
-        switchFromChain(targetChain.enum, false);
-        setFromToken(recommendFromToken);
-        setAmount('');
-      }
-    }
-  }, [recommendFromToken, switchFromChain, setFromToken]);
-
   const [selectedBridgeQuote, setOriSelectedBridgeQuote] = useState<
     SelectedBridgeQuote | undefined
   >();
+  // Last quote handed to setOriSelectedBridgeQuote, readable outside render.
+  // Only set alongside setOriSelectedBridgeQuote.
+  const latestSelectedBridgeQuoteRef = useRef<SelectedBridgeQuote>();
 
   const expiredTimer = useRef<NodeJS.Timeout>();
   const quoteFetchingRef = useRef(false);
@@ -259,7 +258,7 @@ export const useBridge = () => {
     : !inSufficient;
 
   const getRecommendToChain = async (chain: CHAINS_ENUM) => {
-    const useRemoteRecommendChain = async () => {
+    const fetchRemoteRecommendChain = async () => {
       const data = await wallet.openapi.getRecommendBridgeToChain({
         from_chain_id: findChainByEnum(chain)!.serverId,
       });
@@ -279,10 +278,10 @@ export const useBridge = () => {
           switchToChain(lastBridgeChain.enum);
           setToToken(latestToToken);
         } else {
-          await useRemoteRecommendChain();
+          await fetchRemoteRecommendChain();
         }
       } else {
-        await useRemoteRecommendChain();
+        await fetchRemoteRecommendChain();
       }
     }
   };
@@ -357,7 +356,7 @@ export const useBridge = () => {
   ]);
 
   const aggregatorsList = useRabbySelector(
-    (s) => s.bridge.aggregatorsList || []
+    (s) => s.bridge.aggregatorsList || EMPTY_AGGREGATORS
   );
   const { feeRate, feeTier } = useMemo(
     () =>
@@ -414,6 +413,7 @@ export const useBridge = () => {
     }
 
     if (quoteFetchingRef.current) {
+      latestSelectedBridgeQuoteRef.current = quote;
       setOriSelectedBridgeQuote(quote);
       if (quote && !quote.manualClick && !depositFlowActiveRef.current) {
         setQuoteRefreshCountdown((prev) => {
@@ -453,6 +453,7 @@ export const useBridge = () => {
         }
       }, delay);
     }
+    latestSelectedBridgeQuoteRef.current = quote;
     setOriSelectedBridgeQuote(quote);
   }, []);
 
@@ -470,7 +471,6 @@ export const useBridge = () => {
             loading: true,
           }))
     );
-    setRecommendFromToken(undefined);
     if (shouldResetQuote) {
       setQuoteRefreshCountdown(null);
       if (expiredTimer.current) {
@@ -558,39 +558,30 @@ export const useBridge = () => {
         });
       };
 
-      const getQUoteV2 = async (alternativeToken?: TokenItem) =>
+      const getQUoteV2 = async () =>
         await Promise.allSettled(
           aggregatorsList.map(async (bridgeAggregator) => {
             const data = await getBridgeQuoteList(
               bridgeAggregator.id,
               {
                 userAddress,
-                fromChainId: alternativeToken?.chain || fromToken.chain,
-                fromTokenId: alternativeToken?.id || fromToken.id,
-                fromTokenRawAmount: alternativeToken
-                  ? new BigNumber(amount)
-                      .times(fromToken.price)
-                      .div(alternativeToken.price)
-                      .times(10 ** alternativeToken.decimals)
-                      .toFixed(0, 1)
-                      .toString()
-                  : getBridgePayTokenRawAmount(amount, fromToken.decimals),
+                fromChainId: fromToken.chain,
+                fromTokenId: fromToken.id,
+                fromTokenRawAmount: getBridgePayTokenRawAmount(
+                  amount,
+                  fromToken.decimals
+                ),
                 toChainId: toToken.chain,
                 toTokenId: toToken.id,
                 slippage: formatBridgeSlippageRatio(slippageObj.slippage),
                 feeRate: Number(feeRate),
+                onError: reportBridgeSdkError,
               },
               wallet.openapi
             ).catch((e) => {
+              reportBridgeSdkException(e);
               console.error(e);
             });
-
-            if (alternativeToken) {
-              if (data?.length && isCurrentRequest()) {
-                setRecommendFromToken(alternativeToken);
-              }
-              return data;
-            }
 
             const validQuotes = (data || []).filter(isValidBridgeQuote);
             if (validQuotes.length && isCurrentRequest()) {
@@ -610,38 +601,6 @@ export const useBridge = () => {
         setPending(false);
 
         if (data.length < 1) {
-          try {
-            const recommendFromToken = await wallet.openapi.getRecommendFromToken(
-              {
-                user_addr: userAddress,
-                from_chain_id: fromToken.chain,
-                from_token_id: fromToken.id,
-                from_token_amount: getBridgePayTokenRawAmount(
-                  amount,
-                  fromToken.decimals
-                ),
-                to_chain_id: toToken.chain,
-                to_token_id: toToken.id,
-              }
-            );
-            if (currentFetchId !== fetchIdRef.current) {
-              return;
-            }
-            if (recommendFromToken?.token_list?.[0]) {
-              await getQUoteV2(recommendFromToken?.token_list?.[0]);
-            } else {
-              setRecommendFromToken(undefined);
-            }
-          } catch (error) {
-            if (currentFetchId === fetchIdRef.current) {
-              setRecommendFromToken(undefined);
-            }
-          }
-
-          if (currentFetchId !== fetchIdRef.current) {
-            return;
-          }
-
           setSelectedBridgeQuote(undefined);
         }
 
@@ -798,22 +757,22 @@ export const useBridge = () => {
         aggregatorId: bestQuote.aggregator.id,
       });
 
-      let useQuote = bestQuote;
+      // Keep a quote the user picked by hand if it is still in the refreshed list.
+      // This used to be read through a setState updater, which React defers when
+      // the component already has a pending update (setBestQuoteId above), so the
+      // manual pick was always replaced by the best quote.
+      const preItem = latestSelectedBridgeQuoteRef.current;
+      const refreshedManualQuote = preItem?.manualClick
+        ? selectableBridgeQuoteList.find((quote) =>
+            isSameBridgeQuote(quote, preItem)
+          )
+        : undefined;
 
-      setOriSelectedBridgeQuote((preItem) => {
-        const refreshedManualQuote = preItem?.manualClick
-          ? selectableBridgeQuoteList.find((quote) =>
-              isSameBridgeQuote(quote, preItem)
-            )
-          : undefined;
-
-        useQuote = refreshedManualQuote
+      setSelectedBridgeQuote(
+        refreshedManualQuote
           ? { ...refreshedManualQuote, manualClick: true }
-          : bestQuote;
-        return preItem;
-      });
-
-      setSelectedBridgeQuote(useQuote);
+          : bestQuote
+      );
     }
   }, [allQuotesLoaded, canRunQuoteRequest, selectableBridgeQuoteList, toToken]);
 
@@ -974,9 +933,6 @@ export const useBridge = () => {
     setToToken,
     switchToChain,
     switchToken,
-
-    recommendFromToken,
-    fillRecommendFromToken,
 
     inSufficient,
     inSufficientCanGetQuote,

@@ -3,7 +3,9 @@ import browser from 'webextension-polyfill';
 import { v4 as uuidv4 } from 'uuid';
 import { pick } from 'lodash';
 
+import { isUserCancelledSigningError } from '@/background/utils/signingCancellation';
 import { getSentryEnv } from '@/utils/env';
+import { createBridgeSdkSentryEvent } from '@/utils/bridge-sdk-report';
 import { shouldReportUserBehaviorData } from '@/utils/user-data-tracking';
 import { isWalletConnectClockSkewError } from '@/utils/walletconnect-error';
 import {
@@ -93,10 +95,33 @@ export const getSentryConfig = (): BrowserOptions => {
       return breadcrumb;
     },
     beforeSend: async (event, hint) => {
+      const originalException = hint?.originalException;
+      // The global rejection handler can capture a cancelled signing attempt.
+      if (isUserCancelledSigningError(originalException)) return null;
+
       if (!(await shouldReportUserBehaviorData())) {
         return null;
       }
-      const originalException = hint?.originalException;
+
+      if (event.tags?.bridge_sdk === 'validation') {
+        if (!hint?.data?.bridge_sdk_report) return null;
+        const reportEvent = createBridgeSdkSentryEvent(
+          hint.data.bridge_sdk_report,
+          hint.data.bridge_source
+        );
+        if (!reportEvent) return null;
+        if (hint?.attachments) hint.attachments = [];
+        // Keep only SDK-approved diagnostics, without inherited wallet/request context.
+        return {
+          ...reportEvent,
+          event_id: event.event_id,
+          timestamp: event.timestamp,
+          release: event.release,
+          environment: event.environment,
+          platform: event.platform,
+          sdkProcessingMetadata: event.sdkProcessingMetadata,
+        };
+      }
 
       // Owns the whole ignore list, including what the SDK's own `ignoreErrors`
       // used to drop, so it needs the Sentry-generated event text as well.

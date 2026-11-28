@@ -1,7 +1,6 @@
 /// fork from https://github.com/MetaMask/KeyringController/blob/master/index.js
 
 import { EventEmitter } from 'events';
-import log from 'loglevel';
 import { stripHexPrefix } from '@ethereumjs/util';
 import * as bip39 from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english';
@@ -500,20 +499,26 @@ export class KeyringService extends EventEmitter {
    * @emits KeyringController#lock
    * @returns {Promise<Object>} A Promise that resolves to the state.
    */
-  async setLocked(): Promise<MemStoreState> {
-    // set locked
-    // release all transport before lock wallet
-    this.keyrings.forEach((keyring) => {
-      if (keyring.cleanUp) {
-        keyring.cleanUp();
+  async setLocked(pendingImports: any[] = []): Promise<MemStoreState> {
+    const sessionCleanups: Promise<void>[] = [];
+    for (const keyring of new Set([...this.keyrings, ...pendingImports])) {
+      if (keyring.type === KEYRING_CLASS.HARDWARE.ONEKEY) {
+        // Invalidate synchronously. A disconnected device may never acknowledge
+        // cancellation, so only local session cleanup should delay the lock event.
+        void Promise.resolve(keyring.cancelPendingWork()).catch(console.error);
+        sessionCleanups.push(
+          Promise.resolve(keyring.cleanUp()).catch(console.error)
+        );
+      } else {
+        keyring.cleanUp?.();
       }
-    });
+    }
     this.password = null;
     passwordClearKey();
     this.memStore.updateState({ isUnlocked: false });
     // remove keyrings
     this.keyrings = [];
-    await this._updateMemStoreKeyrings();
+    await Promise.all([this._updateMemStoreKeyrings(), ...sessionCleanups]);
     this.emit('lock');
     return this.fullUpdate();
   }
@@ -904,6 +909,13 @@ export class KeyringService extends EventEmitter {
             keyring?.consumePairingCredsRefreshed?.()
           ) {
             await this.persistAllKeyrings();
+          }
+          if (keyring?.type === KEYRING_CLASS.HARDWARE.ONEKEY) {
+            const repaired = keyring.consumePassphraseStateCleared?.();
+            const protocolsChanged = keyring.consumeDeviceProtocolsChanged?.();
+            if ((repaired || protocolsChanged) && this.isUnlocked()) {
+              await this.persistUpdate();
+            }
           }
         }
       },
@@ -1420,7 +1432,6 @@ export class KeyringService extends EventEmitter {
     includeWatchKeyring = true
   ): Promise<any> {
     const hexed = normalizeAddress(address).toLowerCase();
-    log.debug(`KeyringController - getKeyringForAccount: ${hexed}`);
     let keyrings = type
       ? this.keyrings.filter((keyring) => keyring.type === type)
       : this.keyrings;

@@ -12,7 +12,6 @@ import maxBy from 'lodash/maxBy';
 import minBy from 'lodash/minBy';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import styled from 'styled-components';
 import { SvgPendingSpin } from 'ui/assets';
 import { ReactComponent as RcIconCancel } from 'ui/assets/cancel.svg';
 import IconQuestionMark from 'ui/assets/question-mark-black.svg';
@@ -30,6 +29,7 @@ import ThemeIcon from '@/ui/component/ThemeMode/ThemeIcon';
 import { findChain } from '@/utils/chain';
 import { getTxScanLink } from '@/utils';
 import { is7702Tx } from '@/utils/transaction';
+import { toHexQuantity } from '@/utils/hexQuantity';
 import { omit } from 'lodash';
 import { useCurrentAccount } from '@/ui/hooks/backgroundState/useAccount';
 import { supportedDirectSign } from '@/ui/hooks/useMiniApprovalDirectSign';
@@ -37,11 +37,6 @@ import { useMiniSigner } from '@/ui/hooks/useSigner';
 import { MINI_SIGN_ERROR } from '@/ui/component/MiniSignV2/state/SignatureManager';
 import { usePopupContainer } from '@/ui/hooks/usePopupContainer';
 const isDesktop = getUiType().isDesktop;
-
-const ChildrenWrapper = styled.div`
-  padding: 2px;
-  padding-top: 0;
-`;
 
 export const TransactionItem = ({
   item,
@@ -225,7 +220,7 @@ export const TransactionItem = ({
     const cancelTx: Tx = {
       from: maxGasTx.rawTx.from,
       to: maxGasTx.rawTx.from,
-      gasPrice: intToHex(Math.max(maxGasPrice * 2, maxGasMarketPrice)),
+      gasPrice: toHexQuantity(Math.max(maxGasPrice * 2, maxGasMarketPrice)),
       value: '0x0',
       chainId: item.chainId,
       nonce: intToHex(item.nonce),
@@ -325,9 +320,7 @@ export const TransactionItem = ({
       nonce: originTx.rawTx.nonce,
       chainId: originTx.rawTx.chainId,
       to: originTx.rawTx.to,
-      gasPrice: intToHex(
-        Math.round(Math.max(maxGasPrice * 2, maxGasMarketPrice))
-      ),
+      gasPrice: toHexQuantity(Math.max(maxGasPrice * 2, maxGasMarketPrice)),
       // @ts-expect-error extend tx metadata
       isSpeedUp: true,
       reqId: maxGasTx.reqId,
@@ -561,7 +554,7 @@ export const TransactionItem = ({
         )}
       </div>
       {isPending && item.txs.length > 1 && (
-        <ChildrenWrapper>
+        <div className="px-2 pb-2 pt-0">
           <div className="tx-history__item--children">
             <div className="pending-detail">
               {t('page.activities.signedTx.common.pendingDetail')}
@@ -577,6 +570,7 @@ export const TransactionItem = ({
               </Tooltip>
             </div>
             {item.txs
+              .slice()
               .sort((a, b) => b.createdAt - a.createdAt)
               .map((tx, index) => (
                 <div
@@ -597,7 +591,7 @@ export const TransactionItem = ({
                 </div>
               ))}
           </div>
-        </ChildrenWrapper>
+        </div>
       )}
       {canCancel ? (
         <CancelTxPopup

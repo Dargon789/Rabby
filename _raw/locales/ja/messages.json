@@ -1368,7 +1368,8 @@
           "perpsFloatWidget": "パーペチュアル・フローティングウィジェット",
           "currency": "通貨",
           "searchCurrency": "通貨を検索",
-          "dataAnalysis": "データ分析",
+          "helpImproveRabby": "Rabbyの改善に協力する",
+          "helpImproveRabbyDesc": "匿名の使用状況データを共有して、Rabbyの改善にご協力ください。収集されたデータがあなたやあなたのアカウントに関連付けられることはありません。",
           "extraFeeProtection": "追加手数料保護",
           "extraFeeProtectionDesc": "ブラウザ拡張機能による追加手数料の徴収を許可する署名リクエストをブロックします"
         },
@@ -1981,10 +1982,7 @@
       "onekey": {
         "onekeyPermission1": "USBデバイスに接続",
         "allowRabbyPermissionsTitle": "Rabbyに以下の権限を許可する：",
-        "onekeyPermissionTip": "以下のポップアップウィンドウで \"許可\" をクリックして、OneKey へのアクセスを承認してください。ポップアップにOneKeyが表示されない場合は、デバイスがコンピューターに正しく接続されているかご確認ください。",
-        "whyOneKey": "OneKeyを選ぶ理由？",
-        "buyOneKey": "OneKeyを購入",
-        "haveOneKey": "OneKeyをお持ちでない方は？"
+        "onekeyPermissionTip": "以下のポップアップウィンドウで \"許可\" をクリックして、OneKey へのアクセスを承認してください。ポップアップにOneKeyが表示されない場合は、デバイスがコンピューターに正しく接続されているかご確認ください。"
       },
       "firefoxLedgerDisableTips": "Ledger は Firefox と互換性がありません。",
       "addFromCurrentSeedPhrase": "現在のシードフレーズから追加",
@@ -2033,7 +2031,11 @@
       "title": "Rabby Wallet",
       "btnForgotPassword": "パスワードをお忘れですか?",
       "description": "EthereumとEVMのための定番ウォレット",
-      "biometricFailed": "生体認証の解除に失敗しました"
+      "biometricFailed": "生体認証の解除に失敗しました",
+      "biometricSunsetTip": "2027年1月1日以降、生体認証によるロック解除は利用できなくなります。今すぐパスワードでのロック解除に切り替えてください。切り替えると生体認証によるロック解除はオフになります。",
+      "biometricSunsetTitle": "パスワードでのロック解除に切り替え",
+      "biometricSunsetUsePassword": "パスワードを使用",
+      "biometricSunsetUseBiometric": "生体認証を使用"
     },
     "addToken": {
       "noTokenFound": "トークンが見つかりません",
@@ -2353,7 +2355,6 @@
       "duration": "{{duration}} 分",
       "price-expired-refresh-route": "価格の有効期限が切れました。ルートを更新してください。",
       "aggregator-not-enabled": "このアグリゲーターでは取引できません。",
-      "recommendFromToken": "<1></1> からのブリッジの見積もりを取得",
       "getRoutes": "ルートを取得",
       "via-bridge": "{{bridge}} 経由",
       "need-to-approve-token-before-bridge": "ブリッジする前にトークンを承認する必要があります",
@@ -2369,7 +2370,7 @@
       "max-tips": "この値は、bridgeのガスコストを差し引いた額で計算されます。",
       "loss-tips": "{{usd}}の損失が発生します。別の金額でお試しください。",
       "unlimited-allowance": "無制限の許可",
-      "no-quote-found": "見積もりが見つかりませんでした。他のトークンペアをお試しください。",
+      "no-quote-found": "見積もりが見つかりませんでした。",
       "bridgeDbkBtn": "DBK公式サービス経由でブリッジ",
       "pendingItem": {
         "estimatedTime": "推定時間",
@@ -2912,7 +2913,11 @@
         },
         "title": "パスワードを設定",
         "desc": "ウォレットをアンロックし、データを暗号化するために使用されます。",
-        "agree": "私は<1/><2>利用規約</2>と<4>プライバシーポリシー</4>に同意します"
+        "dataCollection": {
+          "title": "Rabbyの改善に協力する",
+          "desc": "匿名の使用状況データを共有して、Rabbyの改善にご協力ください。収集されたデータがあなたやあなたのアカウントに関連付けられることはありません。この設定はいつでも「設定」で変更できます。"
+        },
+        "termsNotice": "続行すると、<terms>利用規約</terms>に同意し、<privacy>プライバシーポリシー</privacy>を確認したものとみなされます。"
       },
       "successful": {
         "start": "スタート",
@@ -3180,6 +3185,7 @@
       }
     },
     "selectToAddress": {
+      "resolvingAddress": "アドレスを検索中...",
       "emptyWhitelist": {
         "title": "ホワイトリストにアドレスを追加",
         "desc": "信頼できるアドレスをホワイトリストに追加して、迅速な送金を行います - 次回は確認は必要ありません。",
@@ -3564,6 +3570,8 @@
         "goSwapTips": "アービトラム上のUSDCのみが直接入金に対応しています。入金前に現在のトークンをUSDCへスワップしてください。",
         "estReceive": "受け取り予定: {{balance}}",
         "estReceiveTooltipNoTime": "クロスチェーン入金は LiFi を介して処理され、スリッページが生じる可能性があります。",
+        "estReceiveTooltipV2": "クロスチェーンデポジットは {{name}} を介して処理され、若干のスリッページが発生する場合があります。到着まであと {{number}} 秒です。",
+        "estReceiveTooltipNoTimeV2": "クロスチェーン入金は {{name}} を介して処理され、スリッページが生じる可能性があります。",
         "feeTip": "$1の手数料",
         "estReceiveTooltip": "クロスチェーンデポジットは LiFi を介して処理され、若干のスリッページが発生する場合があります。到着まであと {{number}} 秒です。",
         "minimumWithdrawSize": "最小出金額は $2",
@@ -3883,7 +3891,7 @@
           "runningTimeTotal": "経過時間 / 合計",
           "unrealizedPnlTooltip": "マーク価格は未実現PNLを推定するために使用されます。実現PNLには取引価格のみが使用されます。",
           "fundingTipsV2": "ポジションを開いてからの純ファンディング額です。赤（マイナス）は支払ったファンディング、緑（プラス）は受け取ったファンディングを示します。",
-          "fundingTipsBold": "ポジションを開いてから決済されたファンディングの合計です。<bold>緑（プラス）</bold>は他のトレーダーから受け取った額、<bold>赤（マイナス）</bold>は他のトレーダーに支払ったファンディングコストを示します。",
+          "fundingTipsBold": "ポジションを開いてから決済されたファンディングの合計です。<positive>緑（プラス）</positive>は他のトレーダーから受け取った額、<negative>赤（マイナス）</negative>は他のトレーダーに支払ったファンディングコストを示します。",
           "assets": "資産",
           "about": "概要"
         },
@@ -4109,6 +4117,7 @@
         "tpMustBeHigherThanCurrentPrice": "利確価格は現在の価格より高くなければなりません。",
         "insufficientBalance": "残高不足",
         "reduceOnlyTips": "この注文は、注文サイズがどれだけ大きくても新規ポジションを開くことはありません。実行時点で既存のポジションと照合されます。",
+        "reduceOnlyNoPositionTips": "この市場に未決済のポジションがないため、「建玉削減のみ」は利用できません。既存のポジションを減らすだけで、新規ポジションを開くことはありません。",
         "marginCross": "クロスマージン",
         "takeProfitExpectedPnL": "利確 予想損益",
         "runtime": "実行時",
@@ -4190,6 +4199,7 @@
         "orderTypeTooltipTakeMarket": "利確成行注文は、指定した利確価格に達すると成行注文になります。注文を有効にするトリガー価格を指定してください。",
         "orderTypeTooltipStopMarket": "指定した価格に達すると、ストップ・マーケット・オーダーはマーケット・オーダーになります。注文を有効にするためにトリガー価格を指定してください。",
         "maxDurationTwap": "TWAPオーダーの最大実行期間は",
+        "twapPresetDisabledTips": "この実行期間に対して注文サイズが小さすぎます。各サブオーダーは少なくとも$10である必要があります。",
         "slTriggerLessThanOrderPrice": "あなたのSLトリガー価格は、注文価格よりも低くする必要があります。",
         "orderTypeTooltipLimit": "リミットオーダーは、特定の価格またはそれ以上の価格で買うか売るための注文です。リミットオーダーは実行が保証されるものではありません。",
         "orderTypeTooltipStopLimit": "ストップリミット注文は、指定されたストップ価格に達したときにリミット注文になります。注文を有効にするためにトリガー価格を指定してください。",
@@ -4483,7 +4493,20 @@
         "cancel": "キャンセル",
         "stopLossExpectedPNL": "ストップロス 予想P/L"
       },
-      "needDepositFirst": "先に資金を入金してください。"
+      "needDepositFirst": "先に資金を入金してください。",
+      "simpleAccount": {
+        "margin": "証拠金",
+        "averageEntry": "平均建値",
+        "estimatedLiquidationPrice": "予想清算価格",
+        "estimatedLiquidationDistance": "予想清算乖離率",
+        "tpSl": "利確/損切り",
+        "takeProfitPrice": "利確価格",
+        "stopLossPrice": "損切り価格",
+        "funding": "資金調達料",
+        "nextFundingRate": "次回の資金調達率",
+        "estimatedPnl": "予想損益",
+        "fundingPaymentsTips": "ポジションを開いてから決済されたファンディングの合計です。<positive>緑（プラス）</positive>は他のトレーダーから受け取った額、<negative>赤（マイナス）</negative>は他のトレーダーに支払ったファンディングコストを示します。"
+      }
     },
     "desktopSmallSwap": {
       "failReason": {
@@ -5044,7 +5067,12 @@
         "notAllowInBootloaderMode": "通常モードで使用してください",
         "deviceCheckPassphraseStateError": "アカウントと現在のデバイスのロック解除アドレスが一致しません。デバイスとアカウントアドレスが一致していることを確認してから再試行してください",
         "actionCancel": "操作がキャンセルされました",
-        "deviceNeedsWebHIDPermission": "デバイスが見つからないか、WebHIDの権限が必要です"
+        "deviceNeedsWebHIDPermission": "デバイスが見つからないか、WebUSBの権限が必要です",
+        "deviceNotOpenedPassphrase": "パスフレーズ保護がオフです。隠しウォレットを開くにはオンにしてください。",
+        "pinInvalid": "PIN が正しくありません。OneKey でもう一度お試しください。",
+        "deviceBusy": "OneKey は使用中です。現在の操作が完了してからもう一度お試しください。",
+        "deviceInterrupted": "OneKey との接続が中断されました。デバイスを再接続してください。",
+        "webUSBUnavailable": "このブラウザーは WebUSB に対応していません。"
       }
     },
     "feedback": {

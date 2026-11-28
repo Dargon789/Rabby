@@ -1113,7 +1113,7 @@
       "To": "Untuk",
       "Balance": "Saldo: ",
       "Select": "Pilih",
-      "no-quote-found": "Penawaran harga tidak ditemukan. Silakan coba pasangan token lain.",
+      "no-quote-found": "Penawaran harga tidak ditemukan.",
       "From": "Dari",
       "select-chain": "Pilih Rantai",
       "Amount": "Jumlah",
@@ -1152,7 +1152,6 @@
       "bridge-cost": "Biaya Jembatan",
       "no-route-found": "Tidak ada rute ditemukan",
       "est-receiving": "Est. Menerima:",
-      "recommendFromToken": "Bridge dari <1></1> untuk mendapatkan penawaran harga",
       "loss-tips": "Anda akan rugi {{usd}}. Coba jumlah lain.",
       "max-tips": "Nilai ini dihitung dengan mengurangi biaya gas untuk bridge.",
       "est-payment": "Est. Pembayaran:",
@@ -1472,7 +1471,8 @@
           "perpsFloatWidget": "Widget Mengambang Perps",
           "currency": "Mata Uang",
           "searchCurrency": "Cari mata uang",
-          "dataAnalysis": "Analisis Data",
+          "helpImproveRabby": "Bantu tingkatkan Rabby",
+          "helpImproveRabbyDesc": "Bagikan data penggunaan anonim untuk membantu meningkatkan Rabby. Data yang dikumpulkan tidak dikaitkan dengan Anda atau akun Anda.",
           "extraFeeProtection": "Perlindungan Biaya Tambahan",
           "extraFeeProtectionDesc": "Memblokir permintaan tanda tangan yang memungkinkan ekstensi browser memungut biaya tambahan"
         },
@@ -1904,10 +1904,7 @@
       "onekey": {
         "onekeyPermission1": "Sambungkan ke perangkat USB",
         "allowRabbyPermissionsTitle": "Izinkan Rabby untuk:",
-        "onekeyPermissionTip": "Silakan klik \"Izinkan\" di bawah untuk memberikan izin akses ke OneKey Anda di jendela pop-up berikut. Jika OneKey tidak muncul di popup, silakan periksa apakah perangkat Anda terhubung dengan benar ke komputer.",
-        "whyOneKey": "Mengapa OneKey?",
-        "buyOneKey": "Beli OneKey",
-        "haveOneKey": "Belum memiliki OneKey?"
+        "onekeyPermissionTip": "Silakan klik \"Izinkan\" di bawah untuk memberikan izin akses ke OneKey Anda di jendela pop-up berikut. Jika OneKey tidak muncul di popup, silakan periksa apakah perangkat Anda terhubung dengan benar ke komputer."
       },
       "walletConnect": {
         "clockSkewError": "WalletConnect tidak dapat terhubung karena waktu komputer Anda tidak sinkron. Aktifkan tanggal dan waktu otomatis, lalu coba lagi.",
@@ -2158,7 +2155,11 @@
       "btnForgotPassword": "Lupa Kata Sandi?",
       "title": "Rabby Wallet",
       "description": "Dompet andalan Anda untuk Ethereum dan EVM",
-      "biometricFailed": "Pembukaan biometrik gagal"
+      "biometricFailed": "Pembukaan biometrik gagal",
+      "biometricSunsetTip": "Buka kunci biometrik tidak akan tersedia lagi mulai 1 Januari 2027. Silakan beralih ke buka kunci dengan kata sandi sekarang. Ini akan menonaktifkan buka kunci biometrik.",
+      "biometricSunsetTitle": "Beralih ke buka kunci dengan kata sandi",
+      "biometricSunsetUsePassword": "Gunakan kata sandi",
+      "biometricSunsetUseBiometric": "Gunakan biometrik"
     },
     "addToken": {
       "balance": "Saldo",
@@ -2908,7 +2909,11 @@
           }
         },
         "title": "Atur Kata Sandi",
-        "agree": "Saya setuju dengan <1/> <2>Ketentuan Penggunaan</2> dan <4>Kebijakan Privasi</4>",
+        "dataCollection": {
+          "title": "Bantu tingkatkan Rabby",
+          "desc": "Bagikan data penggunaan anonim untuk membantu meningkatkan Rabby. Data yang dikumpulkan tidak dikaitkan dengan Anda atau akun Anda. Anda dapat mengubahnya kapan saja di Pengaturan."
+        },
+        "termsNotice": "Dengan melanjutkan, Anda menyetujui <terms>Ketentuan Penggunaan</terms> dan mengakui <privacy>Kebijakan Privasi</privacy>.",
         "desc": "Ini akan digunakan untuk membuka dompet dan mengenkripsi data."
       },
       "successful": {
@@ -3177,6 +3182,7 @@
       }
     },
     "selectToAddress": {
+      "resolvingAddress": "Mencari alamat...",
       "emptyWhitelist": {
         "title": "Tambahkan alamat ke daftar putih",
         "desc": "Tambahkan alamat tepercaya ke daftar putih untuk transfer cepat - tidak diperlukan konfirmasi di lain waktu",
@@ -3564,6 +3570,8 @@
         "hyperliquidFeeLabel": "Biaya Hyperliquid",
         "fetchQuoteFailed": "Gagal mengambil penawaran deposit. Silakan ganti token.",
         "estReceiveTooltipNoTime": "Setoran lintas rantai diproses melalui LiFi, mungkin terjadi slippage.",
+        "estReceiveTooltipV2": "Setoran lintas rantai diproses melalui {{name}}, mungkin terjadi selisih harga. Perkiraan kedatangan dalam {{number}} detik.",
+        "estReceiveTooltipNoTimeV2": "Setoran lintas rantai diproses melalui {{name}}, mungkin terjadi slippage.",
         "estReceiveTooltip": "Setoran lintas rantai diproses melalui LiFi, mungkin terjadi selisih harga. Perkiraan kedatangan dalam {{number}} detik.",
         "goBridgeTips": "Hanya USDC di Arbitrum yang didukung untuk deposit langsung. Silakan jembatani token Anda saat ini ke USDC di Arbitrum sebelum melakukan deposit.",
         "hyperliquidFeeLabelTooltip": "Pengguna baru dikenakan biaya aktivasi satu kali oleh Hyperliquid.",
@@ -3880,7 +3888,7 @@
           "closedPnl": "Pnl terealisasi",
           "direction": "Arah",
           "fundingTipsV2": "Pendanaan bersih sejak posisi dibuka. Nilai merah (negatif) menunjukkan pendanaan yang dibayar, sedangkan nilai hijau (positif) menunjukkan pendanaan yang diterima.",
-          "fundingTipsBold": "Ini menunjukkan total pendanaan yang diselesaikan sejak posisi dibuka. Nilai <bold>hijau (positif)</bold> berarti Anda menerima pendanaan dari trader lain, sedangkan nilai <bold>merah (negatif)</bold> adalah biaya pendanaan yang Anda bayarkan kepada mereka.",
+          "fundingTipsBold": "Ini menunjukkan total pendanaan yang diselesaikan sejak posisi dibuka. Nilai <positive>hijau (positif)</positive> berarti Anda menerima pendanaan dari trader lain, sedangkan nilai <negative>merah (negatif)</negative> adalah biaya pendanaan yang Anda bayarkan kepada mereka.",
           "assets": "Aset",
           "about": "Tentang"
         },
@@ -4097,6 +4105,7 @@
         "startPrice": "Harga Awal",
         "totalOrders": "Jumlah Pesanan",
         "reduceOnlyTips": "Pesanan ini tidak akan membuka posisi baru, tidak peduli seberapa besar ukuran pesanan tersebut. Pesanan ini akan dibandingkan dengan posisi yang ada pada saat eksekusi.",
+        "reduceOnlyNoPositionTips": "Hanya Kurangi Posisi tidak tersedia karena Anda tidak memiliki posisi terbuka di pasar ini. Fitur ini hanya mengurangi posisi yang ada dan tidak pernah membuka posisi baru.",
         "tpSlTips": "Menempatkan pesanan TP/SL pasar yang sederhana. Untuk fitur lanjutan seperti harga terbatas atau TP/SL parsial, tetapkan TP/SL pada posisi terbuka.",
         "randomizeTooltip": "Mengacak waktu eksekusi dan ukuran sub-order untuk mengurangi prediktabilitas.",
         "enableTrading": "Aktifkan Perdagangan Perpetual",
@@ -4189,6 +4198,7 @@
         "max": "MAKSIMUM",
         "totalTime": "Total waktu (5m-24j)",
         "maxDurationTwap": "Durasi maksimum untuk menjalankan pesanan TWAP adalah",
+        "twapPresetDisabledTips": "Ukuran pesanan terlalu kecil untuk durasi ini. Setiap suborder harus bernilai setidaknya $10.",
         "orderTypeTooltipScale": "Order bertingkat memungkinkan Anda membagi jumlah menjadi beberapa suborder untuk meminimalkan dampak pasar.",
         "orderTypeTooltipTwap": "TWAP (Time-Weighted Average Price) adalah strategi eksekusi perdagangan algoritmik yang bertujuan untuk mencapai harga eksekusi rata-rata yang mendekati harga rata-rata berbobot waktu dari periode yang ditentukan oleh pengguna.",
         "bboTips": "Best Bid Offer (BBO) mengacu pada harga tawar terbaik yang tersedia dan harga permintaan terbaik yang tersedia di buku pesanan pada waktu tertentu. Pesanan BBO selalu ditempatkan menggunakan ukuran tick minimum yang tepat, memastikan penetapan harga yang terperinci dan akurat tanpa bergantung pada preferensi tampilan.",
@@ -4480,7 +4490,20 @@
         "stopLossTipsShortLiquidation": "Harga lebih tinggi dari harga likuidasi ({{price}})",
         "takeProfitTipsLong": "Harga ambil untung harus lebih tinggi dari harga saat ini"
       },
-      "needDepositFirst": "Anda perlu melakukan setoran dana terlebih dahulu."
+      "needDepositFirst": "Anda perlu melakukan setoran dana terlebih dahulu.",
+      "simpleAccount": {
+        "margin": "Margin",
+        "averageEntry": "Harga masuk rata-rata",
+        "estimatedLiquidationPrice": "Estimasi harga likuidasi",
+        "estimatedLiquidationDistance": "Estimasi jarak likuidasi",
+        "tpSl": "TP/SL",
+        "takeProfitPrice": "Harga ambil untung",
+        "stopLossPrice": "Harga hentikan rugi",
+        "funding": "Pendanaan",
+        "nextFundingRate": "Tingkat Pendanaan Berikutnya",
+        "estimatedPnl": "Estimasi PNL",
+        "fundingPaymentsTips": "Ini menunjukkan total pendanaan yang diselesaikan sejak posisi dibuka. Nilai <positive>hijau (positif)</positive> berarti Anda menerima pendanaan dari trader lain, sedangkan nilai <negative>merah (negatif)</negative> adalah biaya pendanaan yang Anda bayarkan kepada mereka."
+      }
     },
     "desktopSmallSwap": {
       "failReason": {
@@ -5041,7 +5064,12 @@
         "notAllowInBootloaderMode": "Silakan gunakan dalam mode normal",
         "deviceCheckPassphraseStateError": "Akun tidak cocok dengan alamat buka kunci perangkat saat ini. Silakan konfirmasi bahwa perangkat dan alamat akun konsisten dan coba lagi",
         "actionCancel": "Operasi dibatalkan",
-        "deviceNeedsWebHIDPermission": "Perangkat tidak ditemukan atau memerlukan izin WebHID"
+        "deviceNeedsWebHIDPermission": "Perangkat tidak ditemukan atau memerlukan izin WebUSB",
+        "deviceNotOpenedPassphrase": "Perlindungan frasa sandi nonaktif. Aktifkan untuk membuka dompet tersembunyi.",
+        "pinInvalid": "PIN salah. Coba lagi di OneKey Anda.",
+        "deviceBusy": "OneKey sedang sibuk. Selesaikan operasi saat ini, lalu coba lagi.",
+        "deviceInterrupted": "Koneksi ke OneKey terputus. Hubungkan kembali perangkat.",
+        "webUSBUnavailable": "Browser ini tidak mendukung WebUSB."
       }
     },
     "feedback": {

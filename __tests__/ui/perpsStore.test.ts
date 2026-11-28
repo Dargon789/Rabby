@@ -434,6 +434,7 @@ describe('perps store', () => {
       expect(usePerpsStore.getState().userAbstraction).toBe(
         UserAbstractionResp.unifiedAccount
       );
+      expect(usePerpsStore.getState().userAbstractionStatus).toBe('ready');
     });
 
     test('drops a response for the account switched away from', async () => {
@@ -450,6 +451,7 @@ describe('perps store', () => {
       const fetchPromise = usePerpsStore
         .getState()
         .fetchUserAbstraction(accountA.address);
+      expect(usePerpsStore.getState().userAbstractionStatus).toBe('loading');
 
       // Account switches away while the request for A is still in flight.
       usePerpsStore.getState().setCurrentPerpsAccount(accountB);
@@ -460,6 +462,7 @@ describe('perps store', () => {
       expect(usePerpsStore.getState().userAbstraction).toBe(
         UserAbstractionResp.default
       );
+      expect(usePerpsStore.getState().userAbstractionStatus).toBe('idle');
     });
   });
 
@@ -727,6 +730,118 @@ describe('perps store', () => {
       });
 
       expect(usePerpsStore.getState().dexClearinghouseStates).toBe(seeded);
+    });
+  });
+
+  describe('loginPerpsAccount user-data subscription', () => {
+    let unsubscribe: jest.Mock;
+    let subscribeToUserFills: jest.Mock;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      unsubscribe = jest.fn();
+      const sub = () => jest.fn().mockReturnValue({ unsubscribe });
+      subscribeToUserFills = sub();
+      (getPerpsSDK as jest.Mock).mockReturnValue({
+        ws: {
+          subscribeToAllDexsAssetCtxs: sub(),
+          subscribeToFastAssetCtxs: sub(),
+          subscribeToAllDexsClearinghouseState: sub(),
+          subscribeToSpotState: sub(),
+          subscribeToOpenOrders: sub(),
+          subscribeToUserFunding: sub(),
+          subscribeToUserHistoricalOrders: sub(),
+          subscribeToTwapStates: sub(),
+          subscribeToUserTwapHistory: sub(),
+          subscribeToUserTwapSliceFills: sub(),
+          subscribeToUserNonFundingLedgerUpdates: sub(),
+          subscribeToUserFills,
+        },
+        info: {
+          getUserHistoricalOrders: jest.fn().mockResolvedValue([]),
+          getUserAbstraction: jest
+            .fn()
+            .mockResolvedValue(UserAbstractionResp.default),
+          getSpotMeta: jest.fn().mockResolvedValue(null),
+        },
+      });
+      Object.assign(wallet, {
+        setPerpsCurrentAccount: jest.fn().mockResolvedValue(undefined),
+        switchDesktopPerpsAccount: jest.fn(),
+      });
+      ((wallet.openapi as unknown) as {
+        getPerpPermission: jest.Mock;
+      }).getPerpPermission = jest
+        .fn()
+        .mockResolvedValue({ has_permission: true });
+      // Module-level subscription bookkeeping outlives the store reset.
+      usePerpsStore.getState().unsubscribeAll(undefined);
+      // The wallet home follows accountA before the perps page logs in.
+      usePerpsStore.getState().subscribeToUserData({
+        address: accountA.address,
+        type: accountA.type,
+        isPro: false,
+      });
+    });
+
+    afterEach(() => {
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    });
+
+    test('simple login keeps the channels already following the address', async () => {
+      await usePerpsStore.getState().loginPerpsAccount({
+        account: { ...accountA, address: accountA.address.toUpperCase() },
+        isPro: false,
+      });
+
+      expect(subscribeToUserFills).toHaveBeenCalledTimes(1);
+      expect(unsubscribe).not.toHaveBeenCalled();
+    });
+
+    test('a previous subscription cannot mark the new account balance ready or block its first frame', () => {
+      const { ws } = getPerpsSDK();
+      const oldPerpsFrame = jest.mocked(ws.subscribeToAllDexsClearinghouseState)
+        .mock.calls[0][1];
+      const oldSpotFrame = jest.mocked(ws.subscribeToSpotState).mock
+        .calls[0][0];
+      usePerpsStore.getState().setCurrentPerpsAccount(accountA);
+      usePerpsStore
+        .getState()
+        .patchClearinghouseState({ time: 10, withdrawable: '90' } as any);
+      usePerpsStore.getState().setCurrentPerpsAccount(accountB);
+
+      oldPerpsFrame({
+        user: accountA.address,
+        clearinghouseStates: [['', { time: 11 }]],
+      } as any);
+      oldSpotFrame({ user: accountA.address, spotState: {} } as any);
+      expect(formatAllDexsClearinghouseState).not.toHaveBeenCalled();
+      expect(usePerpsStore.getState().isSpotStateReady).toBe(false);
+      expect(usePerpsStore.getState().isUserDataReady).toBe(false);
+
+      usePerpsStore
+        .getState()
+        .patchClearinghouseState({ time: 5, withdrawable: '7' } as any);
+      expect(usePerpsStore.getState().isUserDataReady).toBe(true);
+      expect(usePerpsStore.getState().clearinghouseState?.withdrawable).toBe(
+        '7'
+      );
+    });
+
+    test('re-subscribes for another address, after unsubscribing, and for Pro', async () => {
+      const login = (account: typeof accountA, isPro: boolean) =>
+        usePerpsStore.getState().loginPerpsAccount({ account, isPro });
+
+      await login(accountB, false);
+      expect(subscribeToUserFills).toHaveBeenCalledTimes(2);
+
+      usePerpsStore.getState().unsubscribeAll(undefined);
+      await login(accountB, false);
+      expect(subscribeToUserFills).toHaveBeenCalledTimes(3);
+
+      await login(accountB, true);
+      expect(subscribeToUserFills).toHaveBeenCalledTimes(4);
     });
   });
 });

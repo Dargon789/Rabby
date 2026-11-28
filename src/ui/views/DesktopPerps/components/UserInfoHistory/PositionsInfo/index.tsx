@@ -9,7 +9,6 @@ import { Button, message, Modal, Table, Tooltip } from 'antd';
 import { ColumnType } from 'antd/lib/table';
 import clsx from 'clsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import styled from 'styled-components';
 import { CommonTable } from '../CommonTable';
 import BigNumber from 'bignumber.js';
 import { ReactComponent as RcIconAlarmCC } from '@/ui/assets/perps/icon-alarm-cc.svg';
@@ -518,7 +517,9 @@ export const PositionsInfo: React.FC = () => {
             {t('page.perpsPro.userInfo.tab.unrealizedPnl')}
           </DashedUnderlineText>
         ),
-        width: 92,
+        // Title (~82px) + sort icon (4 + 12) + cell padding (16): at 92 the
+        // icon spilled over the next column's header.
+        width: 116,
         key: 'unrealizedPnl',
         dataIndex: 'unrealizedPnl',
         sorter: (a, b) => Number(a.unrealizedPnl) - Number(b.unrealizedPnl),
@@ -557,7 +558,10 @@ export const PositionsInfo: React.FC = () => {
               <Trans
                 i18nKey={'page.perpsPro.userInfo.tab.fundingTipsBold'}
                 components={{
-                  bold: <span className="font-bold" />,
+                  positive: (
+                    <span className="font-bold text-rb-green-default" />
+                  ),
+                  negative: <span className="font-bold text-rb-red-default" />,
                 }}
               />
             )}

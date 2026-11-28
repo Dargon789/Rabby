@@ -1368,7 +1368,8 @@
           "biometricUnlockHint": "Bu cihazda açmak için biyometrik verileri kullanın.",
           "currency": "Para Birimi",
           "searchCurrency": "Para birimi ara",
-          "dataAnalysis": "Veri Analizi",
+          "helpImproveRabby": "Rabby'yi geliştirmemize yardımcı olun",
+          "helpImproveRabbyDesc": "Rabby'yi geliştirmeye yardımcı olmak için anonim kullanım verilerini paylaşın. Toplanan veriler sizinle veya hesabınızla ilişkilendirilmez.",
           "extraFeeProtection": "Ek Ücret Koruması",
           "extraFeeProtectionDesc": "Tarayıcı uzantılarının ek ücret almasına izin veren imza isteklerini engeller"
         },
@@ -1984,10 +1985,7 @@
       "onekey": {
         "onekeyPermission1": "Bir USB cihazına bağlan",
         "allowRabbyPermissionsTitle": "Rabby izinlerini ver:",
-        "onekeyPermissionTip": "Aşağıdaki açılır pencerede OneKey erişimine izin vermek için \"İzin Ver\" düğmesine tıklayın. OneKey açılır pencerede görünmüyorsa cihazın bilgisayara düzgün bağlandığını kontrol edin.",
-        "whyOneKey": "Neden OneKey?",
-        "buyOneKey": "OneKey Satın Al",
-        "haveOneKey": "Henüz OneKey yok mu?"
+        "onekeyPermissionTip": "Aşağıdaki açılır pencerede OneKey erişimine izin vermek için \"İzin Ver\" düğmesine tıklayın. OneKey açılır pencerede görünmüyorsa cihazın bilgisayara düzgün bağlandığını kontrol edin."
       },
       "firefoxLedgerDisableTips": "Ledger, Firefox ile uyumlu değil",
       "addFromCurrentSeedPhrase": "Mevcut kurtarma ifadesinden ekle",
@@ -2036,7 +2034,11 @@
       "btnForgotPassword": "Şifrenizi mi unuttunuz?",
       "title": "Rabby Wallet",
       "description": "Ethereum ve EVM için tercih ettiğiniz cüzdan",
-      "biometricFailed": "Biyometrik kilit açma başarısız oldu"
+      "biometricFailed": "Biyometrik kilit açma başarısız oldu",
+      "biometricSunsetTip": "Biyometrik kilit açma, 1 Ocak 2027'den itibaren artık kullanılamayacak. Lütfen şimdi şifreyle kilit açmaya geçin. Bu işlem biyometrik kilit açmayı kapatır.",
+      "biometricSunsetTitle": "Şifreyle kilit açmaya geçin",
+      "biometricSunsetUsePassword": "Şifre kullan",
+      "biometricSunsetUseBiometric": "Biyometrik kullan"
     },
     "addToken": {
       "noTokenFound": "Token bulunamadı",
@@ -2335,7 +2337,7 @@
       "title": "Köprü",
       "Balance": "Bakiye: ",
       "the-following-bridge-route-are-found": "Bulunan rota",
-      "no-quote-found": "Teklif bulunamadı. Lütfen diğer token çiftlerini deneyin.",
+      "no-quote-found": "Teklif bulunamadı.",
       "gas-x-price": "Gas fiyatı: {{price}} Gwei.",
       "unlimited-allowance": "Sınırsız harcama limiti",
       "actual": "Mevcut:",
@@ -2365,7 +2367,6 @@
       "est-receiving": "Tahmini Alınan:",
       "loss-tips": "{{usd}} kaybediyorsunuz. Farklı bir miktar deneyin.",
       "estimated-value": "≈ {{value}}",
-      "recommendFromToken": "Kullanılabilir bir teklif almak için <1></1> ağından köprüleyin",
       "max-tips": "Bu değer, köprü için gaz maliyeti çıkarılarak hesaplanır.",
       "enable-it": "Etkinleştir",
       "no-route-found": "Rota bulunamadı",
@@ -2915,7 +2916,11 @@
         },
         "title": "Parola Belirle",
         "desc": "Cüzdanı açmak ve verileri şifrelemek için kullanılacaktır",
-        "agree": "<2>Kullanım Koşulları</2><1/> ve <4>Gizlilik Politikası</4>'nı kabul ediyorum"
+        "dataCollection": {
+          "title": "Rabby'yi geliştirmemize yardımcı olun",
+          "desc": "Rabby'yi geliştirmeye yardımcı olmak için anonim kullanım verilerini paylaşın. Toplanan veriler sizinle veya hesabınızla ilişkilendirilmez. Bunu istediğiniz zaman Ayarlar'dan değiştirebilirsiniz."
+        },
+        "termsNotice": "Devam ederek <terms>Kullanım Koşulları</terms>'nı kabul etmiş ve <privacy>Gizlilik Politikası</privacy>'nı onaylamış olursunuz."
       },
       "successful": {
         "import": "Başarıyla İçe Aktarıldı",
@@ -3183,6 +3188,7 @@
       }
     },
     "selectToAddress": {
+      "resolvingAddress": "Adres aranıyor...",
       "emptyWhitelist": {
         "title": "Adresi beyaz listeye ekle",
         "desc": "Güvenilir adresleri hızlı transferler için beyaz listeye ekleyin - bir sonraki sefer onay gerekmez",
@@ -3567,6 +3573,8 @@
         "feeTip": "$1 Ücret",
         "minimumWithdrawSize": "Minimum para çekme tutarı 2$'dır.",
         "estReceiveTooltipNoTime": "Zincirler arası yatırma LiFi üzerinden işlenir ve bir miktar fiyat kayması oluşabilir.",
+        "estReceiveTooltipV2": "Zincirler arası yatırma {{name}} üzerinden işlenir ve bir miktar fiyat kayması oluşabilir. Tahmini varış süresi {{number}} saniyedir.",
+        "estReceiveTooltipNoTimeV2": "Zincirler arası yatırma {{name}} üzerinden işlenir ve bir miktar fiyat kayması oluşabilir.",
         "receiveToken": "Token Al",
         "feeTipTooltip": "Hyperliquid tarafından tahsil edilen para çekme ücreti: $1",
         "estReceiveLabel": "Tahmini Alınacak",
@@ -3886,7 +3894,7 @@
           "closedPnl": "Gerçekleşen PnL",
           "fee": "Ücret",
           "fundingTipsV2": "Pozisyon açıldıktan sonra net finansman. Kırmızı (negatif) bir finansman değeri, ödenen finansmanı; yeşil (pozitif) bir değer ise alınan finansmanı gösterir.",
-          "fundingTipsBold": "Bu, pozisyon açıldığından beri toplam finansmanınızı gösterir. <bold>Yeşil (pozitif)</bold> değerler, diğer ticaretçilerden kazandığınızı, <bold>Kırmızı (negatif)</bold> değerler ise onlara ödediğiniz finansman maliyetleridir.",
+          "fundingTipsBold": "Bu, pozisyon açıldığından beri toplam finansmanınızı gösterir. <positive>Yeşil (pozitif)</positive> değerler, diğer ticaretçilerden kazandığınızı, <negative>Kırmızı (negatif)</negative> değerler ise onlara ödediğiniz finansman maliyetleridir.",
           "assets": "Varlıklar",
           "about": "Hakkında"
         },
@@ -4120,6 +4128,7 @@
         "reduceOnly": "Sadece Azalt",
         "insufficientBalance": "Yetersiz bakiye",
         "reduceOnlyTips": "Bu emir, emir büyüklüğü ne olursa olsun yeni bir pozisyon açmayacaktır. Bu emir yürütülme anında mevcut pozisyonla karşılaştırılacaktır.",
+        "reduceOnlyNoPositionTips": "Bu piyasada açık pozisyonunuz olmadığı için Sadece Azalt kullanılamaz. Bu özellik yalnızca mevcut bir pozisyonu azaltır ve asla yeni bir pozisyon açmaz.",
         "numberOfOrders": "Emir sayısı",
         "marginUsage": "Marjin Kullanımı",
         "type": "Tür",
@@ -4198,6 +4207,7 @@
         "totalTime": "Toplam Zaman (5d-24s)",
         "bboTips": "En İyi Alış ve Satış (BBO), emir defterindeki mevcut en iyi satış ve alış fiyatlarını ifade eder. BBO emirleri, görüntüleme tercihlerinden bağımsız olarak ayrıntılı ve doğru fiyatlandırma sağlayan kesin minimum fiyat adımıyla verilir.",
         "maxDurationTwap": "TWAP emrinin çalışacağı maksimum süre:",
+        "twapPresetDisabledTips": "Emir büyüklüğü bu süre için çok küçük. Her alt emir en az $10 olmalıdır.",
         "orderTypeTooltipScale": "Ölçekli emirler, piyasa etkisini azaltmak için bir miktarı birden fazla alt emre bölmenizi sağlar.",
         "orderTypeTooltipTwap": "TWAP (Zaman Ağırlıklı Ortalama Fiyat), kullanıcının belirttiği dönem boyunca zaman ağırlıklı ortalama fiyata yakın bir ortalama işlem fiyatı elde etmeyi amaçlayan bir algoritmik işlem yürütme stratejisidir.",
         "swapStableCoins": "Stablecoin Swap"
@@ -4486,7 +4496,20 @@
         "stopLossTipsShortLiquidation": "Fiyat likidasyon fiyatından daha yüksektir ({{price}})",
         "takeProfitExpectedPNL": "Kâr Al Beklenen PnL"
       },
-      "needDepositFirst": "Öncelikle fonları yatırmanız gerekir."
+      "needDepositFirst": "Öncelikle fonları yatırmanız gerekir.",
+      "simpleAccount": {
+        "margin": "Marj",
+        "averageEntry": "Ort. giriş fiyatı",
+        "estimatedLiquidationPrice": "Tahmini lik. fiyatı",
+        "estimatedLiquidationDistance": "Tahmini lik. mesafesi",
+        "tpSl": "TP/SL",
+        "takeProfitPrice": "Kâr alma fiyatı",
+        "stopLossPrice": "Zarar durdurma fiyatı",
+        "funding": "Fonlama",
+        "nextFundingRate": "Sonraki Fonlama Oranı",
+        "estimatedPnl": "Tahmini PNL",
+        "fundingPaymentsTips": "Bu, pozisyon açıldığından beri toplam finansmanınızı gösterir. <positive>Yeşil (pozitif)</positive> değerler, diğer ticaretçilerden kazandığınızı, <negative>Kırmızı (negatif)</negative> değerler ise onlara ödediğiniz finansman maliyetleridir."
+      }
     },
     "desktopSmallSwap": {
       "failReason": {
@@ -5047,7 +5070,12 @@
         "notAllowInBootloaderMode": "Normal modda kullanın",
         "deviceCheckPassphraseStateError": "Hesap, mevcut cihaz kilit açma adresi ile eşleşmiyor. Cihaz ve hesap adresinin tutarlı olduğunu doğrulayın ve tekrar deneyin",
         "actionCancel": "İşlem iptal edildi",
-        "deviceNeedsWebHIDPermission": "Cihaz bulunamadı veya WebHID izni gerekiyor"
+        "deviceNeedsWebHIDPermission": "Cihaz bulunamadı veya WebUSB izni gerekiyor",
+        "deviceNotOpenedPassphrase": "Parola koruması kapalı. Gizli cüzdanı açmak için korumayı etkinleştirin.",
+        "pinInvalid": "PIN yanlış. OneKey üzerinde tekrar deneyin.",
+        "deviceBusy": "OneKey meşgul. Geçerli işlemi bitirip tekrar deneyin.",
+        "deviceInterrupted": "OneKey bağlantısı kesildi. Cihazı yeniden bağlayın.",
+        "webUSBUnavailable": "Bu tarayıcı WebUSB'yi desteklemiyor."
       }
     },
     "feedback": {

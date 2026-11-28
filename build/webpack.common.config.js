@@ -14,11 +14,7 @@ const {
   resolveManifestVersion,
 } = require('./manifest-utils');
 
-const createStyledComponentsTransformer = require('typescript-plugin-styled-components')
-  .default;
-
 const isEnvDevelopment = process.env.NODE_ENV !== 'production';
-const useForkTsChecker = process.env.FORK_TS_CHECKER === 'enable';
 
 const paths = require('./paths');
 
@@ -28,21 +24,15 @@ const BUILD_GIT_HASH = child_process
   .trim()
   .slice(0, 8);
 
-const {
-  transformer: tsStyledComponentTransformer,
-  webpackPlugin: tsStyledComponentPlugin,
-} = createStyledComponentsTransformer({
-  ssr: true, // always enable it to make all styled generated component has id.
-  displayName: isEnvDevelopment,
-  minify: false, // it's still an experimental feature
-  componentIdPrefix: 'rabby-',
-});
 // 'chrome-mv2', 'chrome-mv3', 'firefox-mv2', 'firefox-mv3'
 const MANIFEST_TYPE = process.env.MANIFEST_TYPE || 'chrome-mv2';
 const IS_MANIFEST_MV3 = MANIFEST_TYPE.includes('-mv3');
 const FINAL_DIST = IS_MANIFEST_MV3 ? paths.dist : paths.distMv2;
 const IS_FIREFOX = MANIFEST_TYPE.includes('firefox');
 const BUILD_ENV = process.env.RABBY_BUILD_ENV || '';
+// Type checking and lint run as their own CI steps (yarn typecheck / yarn lint).
+// Inside the build they only run for dev builds, outside ts-loader.
+const IS_DEV_BUILD = BUILD_ENV === 'dev';
 const disableStyleSourceMap =
   !!process.env.sourcemap || BUILD_ENV === 'sourcemap';
 const DEXIE_IMPORT_WRAPPER =
@@ -77,12 +67,20 @@ const config = {
     filename: '[name].js',
     publicPath: '/',
   },
-  ...(useForkTsChecker
+  // production builds always start clean
+  ...(IS_DEV_BUILD
     ? {
         cache: {
           type: 'filesystem',
+          // mv2 and mv3 define different constants, keep their caches apart
+          name: `${BUILD_ENV}-${MANIFEST_TYPE}`,
           buildDependencies: {
-            config: [__filename],
+            // webpack.config.js requires every build/*.config.js
+            config: [
+              paths.rootResolve('webpack.config.js'),
+              paths.rootResolve('tsconfig.json'),
+              paths.rootResolve('postcss.config.js'),
+            ],
           },
         },
       }
@@ -98,13 +96,9 @@ const config = {
             sideEffects: true,
             test: /[\\/]pageProvider[\\/]index.ts/,
             loader: 'ts-loader',
-            ...(useForkTsChecker
-              ? {
-                  options: {
-                    transpileOnly: true,
-                  },
-                }
-              : {}),
+            options: {
+              transpileOnly: true,
+            },
           },
           {
             test: /[\\/]ui[\\/]index.tsx/,
@@ -151,13 +145,7 @@ const config = {
           {
             loader: 'ts-loader',
             options: {
-              ...(useForkTsChecker ? { transpileOnly: true } : {}),
-              getCustomTransformers: () => ({
-                before: [
-                  // @see https://github.com/Igorbek/typescript-plugin-styled-components#ts-loader
-                  tsStyledComponentTransformer,
-                ],
-              }),
+              transpileOnly: true,
             },
           },
         ],
@@ -182,6 +170,7 @@ const config = {
                   require('postcss-nested'),
                   require('postcss-custom-properties'),
                   require('autoprefixer'),
+                  require('./postcss-cascade-layer'),
                 ],
               },
             },
@@ -256,16 +245,21 @@ const config = {
     ],
   },
   plugins: [
-    new ESLintWebpackPlugin({
-      extensions: ['ts', 'tsx', 'js', 'jsx'],
-      ...(useForkTsChecker ? { lintDirtyModulesOnly: true } : {}),
-    }),
-    ...(useForkTsChecker
+    ...(IS_DEV_BUILD
       ? [
+          new ESLintWebpackPlugin({
+            extensions: ['ts', 'tsx', 'js', 'jsx'],
+            lintDirtyModulesOnly: true,
+            cache: true,
+            cacheLocation: paths.rootResolve('node_modules/.cache/eslint/'),
+          }),
           new ForkTsCheckerWebpackPlugin({
             async: isEnvDevelopment,
             typescript: {
-              memoryLimit: 2048,
+              // a full check of the project peaks around 3GB; at 2048 the
+              // checker ran out of memory before reporting anything, then
+              // started over after every rebuild
+              memoryLimit: 4096,
             },
           }),
         ]
@@ -320,6 +314,8 @@ const config = {
       'process.env.RABBY_SENTRY_DSN': JSON.stringify(
         process.env.RABBY_SENTRY_DSN
       ),
+      // lets code drop the other manifest's modules at build time
+      'process.env.IS_MANIFEST_MV3': JSON.stringify(IS_MANIFEST_MV3),
     }),
     new CopyPlugin({
       patterns: [
@@ -373,7 +369,6 @@ const config = {
           : []),
       ],
     }),
-    tsStyledComponentPlugin,
   ],
   resolve: {
     alias: {
@@ -391,7 +386,7 @@ const config = {
       http: require.resolve('stream-http'),
       vm: false,
     },
-    extensions: ['.js', 'jsx', '.ts', '.tsx'],
+    extensions: ['.ts', '.tsx', '.js', '.jsx'],
   },
   stats: 'minimal',
   optimization: {

@@ -1368,7 +1368,8 @@
           "perpsFloatWidget": "Perps-Floating-Widget",
           "currency": "Währung",
           "searchCurrency": "Währung suchen",
-          "dataAnalysis": "Datenanalyse",
+          "helpImproveRabby": "Helfen Sie, Rabby zu verbessern",
+          "helpImproveRabbyDesc": "Teilen Sie anonyme Nutzungsdaten, um Rabby zu verbessern. Die erfassten Daten werden nicht mit Ihnen oder Ihrem Konto verknüpft.",
           "extraFeeProtection": "Schutz vor Zusatzgebühren",
           "extraFeeProtectionDesc": "Blockiert Signaturanfragen, mit denen Browser-Erweiterungen zusätzliche Gebühren erheben können"
         },
@@ -1981,10 +1982,7 @@
       "onekey": {
         "onekeyPermission1": "Mit einem USB-Gerät verbinden",
         "allowRabbyPermissionsTitle": "Rabby folgende Berechtigung erteilen:",
-        "onekeyPermissionTip": "Bitte klicken Sie unten auf \"Erlauben\", um den Zugriff auf Ihren OneKey im folgenden Popup-Fenster zu autorisieren. Wenn OneKey nicht im Popup erscheint, prüfen Sie bitte, ob Ihr Gerät ordnungsgemäß mit dem Computer verbunden ist.",
-        "whyOneKey": "Warum OneKey?",
-        "buyOneKey": "OneKey kaufen",
-        "haveOneKey": "Sie haben noch kein OneKey-Gerät?"
+        "onekeyPermissionTip": "Bitte klicken Sie unten auf \"Erlauben\", um den Zugriff auf Ihren OneKey im folgenden Popup-Fenster zu autorisieren. Wenn OneKey nicht im Popup erscheint, prüfen Sie bitte, ob Ihr Gerät ordnungsgemäß mit dem Computer verbunden ist."
       },
       "firefoxLedgerDisableTips": "Ledger ist nicht mit Firefox kompatibel",
       "addFromCurrentSeedPhrase": "Aus der aktuellen Seed-Phrase hinzufügen",
@@ -2033,7 +2031,11 @@
       "title": "Rabby Wallet",
       "btnForgotPassword": "Passwort vergessen?",
       "description": "Ihr bevorzugtes Wallet für Ethereum und EVM",
-      "biometricFailed": "Biometrische Entsperrung fehlgeschlagen"
+      "biometricFailed": "Biometrische Entsperrung fehlgeschlagen",
+      "biometricSunsetTip": "Ab dem 1. Januar 2027 ist die biometrische Entsperrung nicht mehr verfügbar. Bitte wechseln Sie jetzt zur Passwort-Entsperrung. Dadurch wird die biometrische Entsperrung deaktiviert.",
+      "biometricSunsetTitle": "Zur Passwort-Entsperrung wechseln",
+      "biometricSunsetUsePassword": "Passwort verwenden",
+      "biometricSunsetUseBiometric": "Biometrie verwenden"
     },
     "addToken": {
       "noTokenFound": "Kein Token gefunden",
@@ -2350,8 +2352,7 @@
       "bridge-cost": "Bridge-Kosten",
       "approve-and-bridge": "Genehmigen und bridgen",
       "estimate": "Schätzung:",
-      "recommendFromToken": "Mit <1></1> bridgen, um ein verfügbares Angebot zu erhalten",
-      "no-quote-found": "Kein Angebot gefunden. Bitte versuchen Sie es mit anderen Token-Paaren.",
+      "no-quote-found": "Kein Angebot gefunden.",
       "completedTip": "Transaktion ist on-chain. Die Daten werden dekodiert, um einen Eintrag zu erstellen",
       "need-to-approve-token-before-bridge": "Vor dem Bridgen muss der Token genehmigt werden.",
       "loss-tips": "Sie verlieren {{usd}}. Versuchen Sie einen anderen Betrag.",
@@ -2911,7 +2912,11 @@
           }
         },
         "title": "Passwort festlegen",
-        "agree": "Ich stimme den<1/> <2>Nutzungsbedingungen</2> und der <4>Datenschutzerklärung</4> zu.",
+        "dataCollection": {
+          "title": "Helfen Sie, Rabby zu verbessern",
+          "desc": "Teilen Sie anonyme Nutzungsdaten, um Rabby zu verbessern. Die erfassten Daten werden nicht mit Ihnen oder Ihrem Konto verknüpft. Sie können dies jederzeit in den Einstellungen ändern."
+        },
+        "termsNotice": "Indem Sie fortfahren, stimmen Sie den <terms>Nutzungsbedingungen</terms> zu und nehmen die <privacy>Datenschutzerklärung</privacy> zur Kenntnis.",
         "desc": "Es wird verwendet, um die Wallet zu entsperren und Daten zu verschlüsseln"
       },
       "successful": {
@@ -3180,6 +3185,7 @@
       }
     },
     "selectToAddress": {
+      "resolvingAddress": "Adresse wird gesucht...",
       "emptyWhitelist": {
         "addNow": "Jetzt hinzufügen",
         "title": "Adresse zur Whitelist hinzufügen",
@@ -3565,6 +3571,8 @@
         "feeTipTooltip": "Auszahlungsgebühr von Hyperliquid: $1",
         "estReceiveLabel": "Voraussichtlicher Erhalt",
         "estReceiveTooltipNoTime": "Cross-Chain-Einzahlung wird über LiFi abgewickelt; es kann zu Preisabweichungen kommen.",
+        "estReceiveTooltipV2": "Cross-Chain-Einzahlung wird über {{name}} verarbeitet; es kann zu einer Slippage kommen. Voraussichtliche Ankunft in {{number}}s.",
+        "estReceiveTooltipNoTimeV2": "Cross-Chain-Einzahlung wird über {{name}} abgewickelt; es kann zu Preisabweichungen kommen.",
         "hyperliquidFeeLabel": "Hyperliquid-Gebühr",
         "feeTip": "1 $ Gebühr",
         "goSwapTips": "Nur USDC auf Arbitrum wird für direkte Einzahlungen unterstützt. Bitte tauschen Sie Ihr aktuelles Token vor der Einzahlung in USDC um.",
@@ -3883,7 +3891,7 @@
           "slice": "Slice",
           "unrealizedPnl": "Unrealisiertes PnL",
           "fundingTipsV2": "Nettofinanzierung seit der Eröffnung der Position. Ein roter (negativer) Finanzierungswert zeigt gezahlte Finanzierung an, während ein grüner (positiver) Wert erhaltene Finanzierung anzeigt.",
-          "fundingTipsBold": "Dies zeigt Ihre gesamten seit der Eröffnung der Position abgerechneten Finanzierungen. <bold>Grüne (positive)</bold> Werte bedeuten, dass Sie von anderen Händlern verdient haben, während <bold>Rote (negative)</bold> Werte die Finanzierungskosten sind, die Sie an sie gezahlt haben.",
+          "fundingTipsBold": "Dies zeigt Ihre gesamten seit der Eröffnung der Position abgerechneten Finanzierungen. <positive>Grüne (positive)</positive> Werte bedeuten, dass Sie von anderen Händlern verdient haben, während <negative>Rote (negative)</negative> Werte die Finanzierungskosten sind, die Sie an sie gezahlt haben.",
           "assets": "Vermögen",
           "about": "Über"
         },
@@ -4151,6 +4159,7 @@
         "takeProfitExpectedPnL": "Take-Profit: erwarteter PnL",
         "reduceOnlyTooLarge": "Nur Reduzieren – zu groß",
         "reduceOnlyTips": "Diese Order eröffnet keine neue Position, egal wie groß die Ordergröße ist. Sie wird zum Zeitpunkt der Ausführung mit der bestehenden Position verglichen.",
+        "reduceOnlyNoPositionTips": "„Nur reduzieren“ ist nicht verfügbar, da Sie in diesem Markt keine offene Position haben. Diese Option reduziert nur eine bestehende Position und eröffnet niemals eine neue.",
         "runtimeTips": "(5 Min - 24 Std.)",
         "sizePerSuborder": "Größe pro Teilauftrag",
         "enableTrading": "Trading aktivieren",
@@ -4192,6 +4201,7 @@
         "hour": "Stunde",
         "min": "min",
         "maxDurationTwap": "Maximale Dauer für die Ausführung des TWAP-Auftrags beträgt",
+        "twapPresetDisabledTips": "Die Ordergröße ist für diese Laufzeit zu klein. Jede Teilorder muss mindestens 10 $ betragen.",
         "totalTime": "Gesamtzeit (5m-24h)",
         "bboTips": "Das beste Angebot (BBO) bezieht sich auf den zum jeweiligen Zeitpunkt besten verfügbaren Ask-Preis und den besten verfügbaren Bid-Preis im Orderbuch. BBO-Orders werden immer mit der genauen minimalen Tickgröße platziert, was eine granulare und präzise Preisgestaltung unabhängig von Anzeigepräferenzen gewährleistet.",
         "orderTypeTooltipScale": "Skalierte Aufträge ermöglichen es Ihnen, einen Betrag in mehrere Unteraufträge aufzuteilen, um die Marktbeeinflussung zu minimieren.",
@@ -4483,7 +4493,20 @@
         "takeProfitWhenPriceAbove": "Take-Profit-Auftrag, wenn der Preis darüber liegt",
         "takeProfitWhenPriceBelow": "Gewinnmitnahme-Auftrag, wenn der Preis darunter liegt"
       },
-      "needDepositFirst": "Sie müssen zuerst Geld einzahlen."
+      "needDepositFirst": "Sie müssen zuerst Geld einzahlen.",
+      "simpleAccount": {
+        "margin": "Margin",
+        "averageEntry": "Ø Einstiegspreis",
+        "estimatedLiquidationPrice": "Gesch. Liq.-Preis",
+        "estimatedLiquidationDistance": "Gesch. Liq.-Abstand",
+        "tpSl": "TP/SL",
+        "takeProfitPrice": "Take-Profit-Preis",
+        "stopLossPrice": "Stop-Loss-Preis",
+        "funding": "Finanzierung",
+        "nextFundingRate": "Nächste Funding-Rate",
+        "estimatedPnl": "Gesch. PnL",
+        "fundingPaymentsTips": "Dies zeigt Ihre gesamten seit der Eröffnung der Position abgerechneten Finanzierungen. <positive>Grüne (positive)</positive> Werte bedeuten, dass Sie von anderen Händlern verdient haben, während <negative>Rote (negative)</negative> Werte die Finanzierungskosten sind, die Sie an sie gezahlt haben."
+      }
     },
     "desktopSmallSwap": {
       "failReason": {
@@ -5044,7 +5067,12 @@
         "notAllowInBootloaderMode": "Bitte im normalen Modus verwenden",
         "deviceCheckPassphraseStateError": "Das Konto stimmt nicht mit der aktuellen Entsperradresse des Geräts überein. Vergewissern Sie sich, dass Gerät und Kontoadresse übereinstimmen, und versuchen Sie es erneut",
         "actionCancel": "Vorgang abgebrochen",
-        "deviceNeedsWebHIDPermission": "Gerät nicht gefunden oder Zugriff erforderlich"
+        "deviceNeedsWebHIDPermission": "Gerät nicht gefunden oder WebUSB-Zugriff erforderlich",
+        "deviceNotOpenedPassphrase": "Der Passphrasenschutz ist deaktiviert. Aktiviere ihn, um die versteckte Wallet zu öffnen.",
+        "pinInvalid": "Falsche PIN. Versuche es auf deinem OneKey erneut.",
+        "deviceBusy": "OneKey ist beschäftigt. Beende den aktuellen Vorgang und versuche es erneut.",
+        "deviceInterrupted": "Die Verbindung zum OneKey wurde unterbrochen. Verbinde das Gerät erneut.",
+        "webUSBUnavailable": "Dieser Browser unterstützt WebUSB nicht."
       }
     },
     "feedback": {

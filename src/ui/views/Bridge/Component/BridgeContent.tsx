@@ -18,7 +18,6 @@ import {
   useSetSettingVisible,
 } from '../hooks';
 import { useRbiSource } from '@/ui/utils/ga-event';
-import { useCss } from 'react-use';
 import { findChainByEnum } from '@/utils/chain';
 import { useTranslation } from 'react-i18next';
 
@@ -27,7 +26,7 @@ import { useCurrentAccount } from '@/ui/hooks/backgroundState/useAccount';
 import { CHAINS_ENUM, DBK_CHAIN_ID } from '@/constant';
 import { useHistory } from 'react-router-dom';
 import { BridgeToken } from './BridgeToken';
-import { BridgeShowMore, RecommendFromToken } from './BridgeShowMore';
+import { BridgeShowMore } from './BridgeShowMore';
 import { BridgeSwitchBtn } from './BridgeSwitchButton';
 import { ReactComponent as RcIconWarningCC } from '@/ui/assets/warning-cc.svg';
 import { Header } from './BridgeHeader';
@@ -60,6 +59,8 @@ import {
   buildBridgeTokenSideParams,
   requestBridgeQuoteTx,
 } from '../utils/submit';
+import twoStepApproveStyles from '@/ui/views/Swap/Component/twoStepApproveModal.module.css';
+import { useShallow } from 'zustand/react/shallow';
 
 const isTab = getUiType().isTab;
 const isDesktop = getUiType().isDesktop;
@@ -78,9 +79,11 @@ export const BridgeContent = () => {
     amountMode?: FormAmountMode;
   }
 
-  const { userAddress } = useRabbySelector((state) => ({
-    userAddress: state.account.currentAccount?.address || '',
-  }));
+  const { userAddress } = useRabbySelector(
+    useShallow((state) => ({
+      userAddress: state.account.currentAccount?.address || '',
+    }))
+  );
 
   const {
     fromChain,
@@ -96,9 +99,6 @@ export const BridgeContent = () => {
     handleAmountChange,
     feeRate,
     feeTier,
-
-    recommendFromToken,
-    fillRecommendFromToken,
 
     inSufficient,
 
@@ -184,7 +184,7 @@ export const BridgeContent = () => {
   const [fetchingBridgeQuote, setFetchingBridgeQuote] = useState(false);
   const history = useHistory();
 
-  const gotoBridge = useCallback(async () => {
+  const gotoBridge = useMemoizedFn(async () => {
     if (
       !inSufficient &&
       fromToken &&
@@ -240,25 +240,7 @@ export const BridgeContent = () => {
         setFetchingBridgeQuote(false);
       }
     }
-  }, [
-    inSufficient,
-    fromToken,
-    toToken,
-    selectedBridgeQuote?.tx,
-    selectedBridgeQuote?.shouldApproveToken,
-    selectedBridgeQuote?.shouldTwoStepApprove,
-    selectedBridgeQuote?.aggregator.id,
-    selectedBridgeQuote?.bridge_id,
-    selectedBridgeQuote?.to_token_amount,
-    selectedBridgeQuote?.duration,
-    wallet,
-    amount,
-    feeRate,
-    rbiSource,
-    slippageState,
-    slippage,
-    maxNativeTokenGasPrice,
-  ]);
+  });
 
   const selectedBridgeQuoteBuildKey = useMemo(() => {
     if (!selectedBridgeQuote || !fromToken || !toToken) {
@@ -308,6 +290,7 @@ export const BridgeContent = () => {
     ) {
       const buildKey =
         expectedBuildKey || selectedBridgeQuoteBuildKeyRef.current;
+      const requestId = quoteRequestIdRef.current;
       if (
         expectedBuildKey &&
         buildKey !== selectedBridgeQuoteBuildKeyRef.current
@@ -366,7 +349,12 @@ export const BridgeContent = () => {
         return result;
       } catch (error) {
         setQuotesList((pre) =>
-          pre?.filter((item) => !isSameBridgeQuote(item, selectedBridgeQuote))
+          buildKey !== selectedBridgeQuoteBuildKeyRef.current ||
+          requestId !== quoteRequestIdRef.current
+            ? pre
+            : pre?.filter(
+                (item) => !isSameBridgeQuote(item, selectedBridgeQuote)
+              )
         );
         // message.error(error?.message || String(error));
         console.error(error);
@@ -464,11 +452,8 @@ export const BridgeContent = () => {
     !quoteList?.length;
   const [bridgeProgressVisible, setBridgeProgressVisible] = useState(false);
   const [bridgePending, setBridgePending] = useState(false);
-  const hideBridgeProgress =
-    amountAvailable || !!selectedBridgeQuote || !!recommendFromToken;
-  const showQuoteAlert =
-    !inSufficientCanGetQuote || (noQuote && !recommendFromToken);
-  const showRecommendFromToken = noQuote && !!recommendFromToken;
+  const hideBridgeProgress = amountAvailable || !!selectedBridgeQuote;
+  const showQuoteAlert = !inSufficientCanGetQuote || noQuote;
   const showStickyInfo =
     !!fromToken &&
     !!toToken &&
@@ -718,28 +703,6 @@ export const BridgeContent = () => {
     handleAmountChange,
     setSlippage,
   ]);
-
-  const twoStepApproveCn = useCss({
-    '& .ant-modal-content': {
-      background: '#fff',
-    },
-    '& .ant-modal-body': {
-      padding: '12px 8px 32px 16px',
-    },
-    '& .ant-modal-confirm-content': {
-      padding: '4px 0 0 0',
-    },
-    '& .ant-modal-confirm-btns': {
-      justifyContent: 'center',
-      '.ant-btn-primary': {
-        width: '260px',
-        height: '40px',
-      },
-      'button:first-child': {
-        display: 'none',
-      },
-    },
-  });
 
   useEffect(() => {
     const clearBuildTimer = () => {
@@ -1071,15 +1034,6 @@ export const BridgeContent = () => {
           />
         ) : null}
 
-        <div className="mx-20 mt-20">
-          {showRecommendFromToken && (
-            <RecommendFromToken
-              token={recommendFromToken}
-              className="mt-16"
-              onOk={fillRecommendFromToken}
-            />
-          )}
-        </div>
         {/* 隐藏展示时仍跟踪状态，供历史入口提示。 */}
         <div className={hideBridgeProgress ? 'hidden' : 'mt-20 mx-20'}>
           <BridgePendingTxItem
@@ -1209,7 +1163,7 @@ export const BridgeContent = () => {
                               width: 360,
                               closable: true,
                               centered: true,
-                              className: twoStepApproveCn,
+                              className: twoStepApproveStyles.modal,
                               title: null,
                               content: (
                                 <>

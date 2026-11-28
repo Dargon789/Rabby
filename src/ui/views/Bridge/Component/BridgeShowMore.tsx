@@ -1,11 +1,10 @@
-import { TokenWithChain } from '@/ui/component';
 import { getTokenSymbol, abstractTokenToTokenItem } from '@/ui/utils/token';
 import {
   GasAccountCheckResult,
   TokenItem,
   Tx,
 } from '@rabby-wallet/rabby-api/dist/types';
-import { Button, DrawerProps, Skeleton, Switch, Tooltip } from 'antd';
+import { DrawerProps, Skeleton, Switch, Tooltip } from 'antd';
 import clsx from 'clsx';
 import React, {
   PropsWithChildren,
@@ -15,7 +14,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { ReactComponent as RcIconInfo } from 'ui/assets/info-cc.svg';
 import { ReactComponent as RcInfoRowArrowRight } from '@/ui/assets/swap/info-row-arrow-right.svg';
 import { BridgeSlippage, SlippageValidationResult } from './BridgeSlippage';
@@ -28,7 +27,6 @@ import {
 import imgBestQuoteSharpBg from '@/ui/assets/swap/best-quote-sharp-bg.svg';
 import { RabbyFeeTag } from '../../Swap/Component/RabbyFeeTag';
 import type { RabbyFeeTier } from '../../Swap/hooks/fee';
-import styled from 'styled-components';
 import { findChainByServerID } from '@/utils/chain';
 import BigNumber from 'bignumber.js';
 import { CHAINS_ENUM } from '@debank/common';
@@ -72,25 +70,8 @@ import {
   loadTempoFeeTokenOptionsState,
   TxWithTempoExtras,
 } from '@/utils/tempo';
-
-const PreferMEVGuardSwitch = styled(Switch)`
-  min-width: 20px;
-  height: 12px;
-
-  &.ant-switch-checked {
-    background-color: var(--r-blue-default, #7084ff);
-    .ant-switch-handle {
-      left: calc(100% - 10px - 1px);
-      top: 1px;
-    }
-  }
-  .ant-switch-handle {
-    height: 10px;
-    width: 10px;
-    top: 1px;
-    left: 1px;
-  }
-`;
+import styles from './BridgeShowMore.module.css';
+import { useShallow } from 'zustand/react/shallow';
 
 export const BridgeShowMore = ({
   openQuotesList,
@@ -359,7 +340,12 @@ export const BridgeShowMore = ({
   );
 
   return (
-    <InfoCardWrapper className="no-scrollbar overflow-y-auto rounded-t-[8px] bg-r-neutral-card-1 px-16 py-12">
+    <div
+      className={clsx(
+        styles.infoCardWrapper,
+        'no-scrollbar overflow-y-auto rounded-t-[8px] bg-r-neutral-card-1 px-16 py-12'
+      )}
+    >
       <div className="space-y-12">
         {lostValueContentRender()}
 
@@ -435,7 +421,8 @@ export const BridgeShowMore = ({
               overlayClassName="rectangle"
               title={t('page.swap.preferMEVTip')}
             >
-              <PreferMEVGuardSwitch
+              <Switch
+                className={styles.preferMEVGuardSwitch}
                 checked={originPreferMEVGuarded}
                 onChange={switchPreferMEV}
               />
@@ -443,62 +430,9 @@ export const BridgeShowMore = ({
           </ListItem>
         ) : null}
       </div>
-    </InfoCardWrapper>
+    </div>
   );
 };
-
-const InfoCardWrapper = styled.div`
-  max-height: 124px;
-
-  &:has(.security-level-tip):not(:has(.price-impact-warning)) {
-    max-height: 150px;
-  }
-`;
-
-const GasTipsWrapper = styled.div`
-  position: relative;
-
-  .security-level-tip {
-    margin-top: 10px;
-    border-radius: 4px;
-    padding: 6px 10px 6px 8px;
-    font-weight: 500;
-    font-size: 13px;
-    line-height: 15px;
-    display: flex;
-    position: relative;
-    .icon-level {
-      width: 14px;
-      height: 14px;
-      margin-right: 6px;
-    }
-  }
-
-  &.info-card-style {
-    .security-level-tip {
-      min-height: 32px !important;
-      margin-top: 6px !important;
-      padding: 4px 8px;
-      gap: 10px;
-      border-width: 0.5px;
-      border-radius: 4px;
-      font-size: 12px;
-      font-weight: 400;
-      line-height: normal;
-
-      .ant-btn {
-        min-width: 72px;
-        height: 24px;
-        padding: 5px 12px;
-        border-radius: 4px;
-        box-shadow: none;
-        font-size: 12px;
-        font-weight: 500;
-        line-height: normal;
-      }
-    }
-  }
-`;
 
 const StableSignMainnetGasSelectorHeader = ({
   headerProps,
@@ -561,9 +495,11 @@ export const DirectSignGasInfo = ({
 }) => {
   const wallet = useWallet();
   const [swapGasQuoteVisible, setSwapGasQuoteVisible] = useState(false);
-  const { cachedTokenList } = useRabbySelector((s) => ({
-    cachedTokenList: s.account.tokens.list,
-  }));
+  const { cachedTokenList } = useRabbySelector(
+    useShallow((s) => ({
+      cachedTokenList: s.account.tokens.list,
+    }))
+  );
   const cachedTokenItems = useMemo(
     () => (cachedTokenList || []).map(abstractTokenToTokenItem),
     [cachedTokenList]
@@ -1106,7 +1042,12 @@ export const DirectSignGasInfo = ({
     return null;
   }
   const gasTipsComponent = () => (
-    <GasTipsWrapper className={clsx(useInfoCardStyle && 'info-card-style')}>
+    <div
+      className={clsx(
+        styles.gasTipsWrapper,
+        useInfoCardStyle && 'info-card-style'
+      )}
+    >
       {showGasLessToSign ? (
         <GasLessActivityToSign
           directSubmit
@@ -1183,7 +1124,7 @@ export const DirectSignGasInfo = ({
           preserveApprovalContext
         />
       ) : null}
-    </GasTipsWrapper>
+    </div>
   );
 
   const gasSelectorHeaderProps: React.ComponentProps<
@@ -1326,60 +1267,3 @@ function ListItem({
     </div>
   );
 }
-
-export const RecommendFromToken = ({
-  token,
-  className,
-  onOk,
-}: {
-  token: TokenItem;
-  className?: string;
-  onOk: () => void;
-}) => {
-  const { t } = useTranslation();
-  return (
-    <div
-      className={clsx(
-        'flex items-center',
-        'h-[44px] pl-12 pr-10 rounded-[8px]',
-        'bg-r-neutral-card-1',
-        className
-      )}
-    >
-      <div
-        className={clsx(
-          'flex-1 flex items-center',
-          'text-12 text-rabby-neutral-title-1'
-        )}
-      >
-        <Trans t={t} i18nKey={'page.bridge.recommendFromToken'}>
-          Bridge from
-          <div
-            className={clsx(
-              'flex items-center gap-6',
-              'px-8 py-6 mx-6',
-              'text-r-blue-default',
-              'bg-rabby-blue-light1 rounded-[6px]'
-            )}
-          >
-            <TokenWithChain
-              token={token}
-              width="16px"
-              height="16px"
-              chainSize={'10px'}
-            />
-            <span>{getTokenSymbol(token)}</span>
-          </div>
-          for an available quote
-        </Trans>
-      </div>
-      <Button
-        type="primary"
-        className="h-24 text-13 font-medium px-10 py-0"
-        onClick={onOk}
-      >
-        {t('global.ok')}
-      </Button>
-    </div>
-  );
-};

@@ -1,7 +1,7 @@
 const webpack = require('webpack');
 const ReactRefreshWebpackPlugin = require('@pmmmwh/react-refresh-webpack-plugin');
-const { codeInspectorPlugin } = require('code-inspector-plugin');
 const paths = require('./paths');
+const devPort = require('./dev-port');
 const child_process = require('child_process');
 const path = require('path');
 
@@ -18,11 +18,9 @@ const {
 } = require('./manifest-utils');
 const ReactRefreshTypeScript = require('react-refresh-typescript');
 
-const createStyledComponentsTransformer = require('typescript-plugin-styled-components')
-  .default;
-
 const isEnvDevelopment = process.env.NODE_ENV !== 'production';
-const useForkTsChecker = process.env.FORK_TS_CHECKER === 'enable';
+// hot builds are dev builds: type-check in ForkTsChecker, never in ts-loader
+const useForkTsChecker = true;
 
 const isHot = process.env.HOT === 'true';
 
@@ -32,15 +30,6 @@ const BUILD_GIT_HASH = child_process
   .trim()
   .slice(0, 8);
 
-const {
-  transformer: tsStyledComponentTransformer,
-  webpackPlugin: tsStyledComponentPlugin,
-} = createStyledComponentsTransformer({
-  ssr: true, // always enable it to make all styled generated component has id.
-  displayName: isEnvDevelopment,
-  minify: false, // it's still an experimental feature
-  componentIdPrefix: 'rabby-',
-});
 // 'chrome-mv2', 'chrome-mv3', 'firefox-mv2', 'firefox-mv3'
 const MANIFEST_TYPE = process.env.MANIFEST_TYPE || 'chrome-mv2';
 const IS_MANIFEST_MV3 = MANIFEST_TYPE.includes('-mv3');
@@ -103,7 +92,7 @@ const commonConfig = {
       http: require.resolve('stream-http'),
       vm: false,
     },
-    extensions: ['.js', 'jsx', '.ts', '.tsx'],
+    extensions: ['.ts', '.tsx', '.js', '.jsx'],
   },
   stats: 'minimal',
   optimization: {
@@ -158,7 +147,9 @@ const commonPlugins = [
         new ForkTsCheckerWebpackPlugin({
           async: isEnvDevelopment,
           typescript: {
-            memoryLimit: 2048,
+            // 完整检查一次峰值约 3GB；2048 时检查进程还没报出结果就内存溢出，
+            // 之后每次重新编译都从头再查一遍
+            memoryLimit: 4096,
           },
         }),
       ]
@@ -176,6 +167,8 @@ const commonPlugins = [
     'process.env.RABBY_SENTRY_DSN': JSON.stringify(
       process.env.RABBY_SENTRY_DSN
     ),
+    // lets code drop the other manifest's modules at build time
+    'process.env.IS_MANIFEST_MV3': JSON.stringify(IS_MANIFEST_MV3),
   }),
   new CopyPlugin({
     patterns: [
@@ -223,7 +216,6 @@ const commonPlugins = [
         : []),
     ],
   }),
-  tsStyledComponentPlugin,
 ];
 
 // UI 入口配置 - 启用 HMR 和 codeInspectorPlugin
@@ -233,7 +225,7 @@ const uiConfig = {
   entry: isHot
     ? {
         ui: [
-          'webpack-hot-middleware/client?path=http://localhost:3173/__webpack_hmr&timeout=20000&reload=true',
+          `webpack-hot-middleware/client?path=http://localhost:${devPort}/__webpack_hmr&timeout=20000&reload=true`,
           paths.rootResolve('src/ui/index.tsx'),
         ],
       }
@@ -294,10 +286,7 @@ const uiConfig = {
             options: {
               ...(useForkTsChecker ? { transpileOnly: true } : {}),
               getCustomTransformers: () => ({
-                before: [
-                  tsStyledComponentTransformer,
-                  isHot && ReactRefreshTypeScript(),
-                ].filter(Boolean),
+                before: [isHot && ReactRefreshTypeScript()].filter(Boolean),
               }),
             },
           },
@@ -321,6 +310,7 @@ const uiConfig = {
                   require('postcss-nested'),
                   require('postcss-custom-properties'),
                   require('autoprefixer'),
+                  require('./postcss-cascade-layer'),
                 ],
               },
             },
@@ -395,9 +385,6 @@ const uiConfig = {
       'process.env.BUILD_ENV': JSON.stringify('DEV'),
       'process.env.DEBUG': true,
     }),
-    codeInspectorPlugin({
-      bundler: 'webpack',
-    }),
     isHot && new webpack.HotModuleReplacementPlugin(),
     isHot &&
       new ReactRefreshWebpackPlugin({
@@ -468,9 +455,6 @@ const otherConfig = {
             loader: 'ts-loader',
             options: {
               ...(useForkTsChecker ? { transpileOnly: true } : {}),
-              getCustomTransformers: () => ({
-                before: [tsStyledComponentTransformer].filter(Boolean),
-              }),
             },
           },
         ],
@@ -573,4 +557,17 @@ const otherConfig = {
   ],
 };
 
-module.exports = [uiConfig, otherConfig];
+module.exports = Promise.all([
+  import('code-inspector-plugin'),
+  import('@code-inspector/core'),
+]).then(async ([{ codeInspectorPlugin }, { startServer }]) => {
+  const plugin = codeInspectorPlugin({ bundler: 'webpack' });
+  await startServer(plugin.options, {
+    port: 0,
+    entry: '',
+    output: plugin.options.output,
+    envDir: process.cwd(),
+  });
+  uiConfig.plugins.push(plugin);
+  return [uiConfig, otherConfig];
+});
