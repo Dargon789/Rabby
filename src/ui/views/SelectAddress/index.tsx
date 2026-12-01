@@ -1,6 +1,5 @@
 import React, { useRef } from 'react';
-import { useLocation, useHistory } from 'react-router-dom';
-import { getUiType } from 'ui/utils';
+import { useLocation } from 'react-router-dom';
 import { KEYRING_CLASS } from 'consts';
 import './style.less';
 import { HDManager } from '../HDManager/HDManager';
@@ -17,7 +16,6 @@ type State = {
 };
 
 const SelectAddress = () => {
-  const history = useHistory();
   const { state = {} as State, search } = useLocation<{
     keyring: string;
     isMnemonics?: boolean;
@@ -35,19 +33,6 @@ const SelectAddress = () => {
     state.keyringId = Number(query.get('keyringId') as string);
   }
 
-  if (!state) {
-    if (getUiType().isTab) {
-      if (history.length) {
-        history.goBack();
-      } else {
-        window.close();
-      }
-    } else {
-      history.replace('/dashboard');
-    }
-    return null;
-  }
-
   const [isMounted, setIsMounted] = React.useState(false);
   const initMnemonics = async () => {
     if (isMnemonic) {
@@ -58,9 +43,14 @@ const SelectAddress = () => {
 
     setIsMounted(true);
   };
+  // Run once per mount: `switchKeyring` resets the import store, including the
+  // queried-account cache the address toggles read from. `query` is rebuilt on
+  // every render, so keying the effect on it wiped that cache whenever an
+  // ancestor re-rendered, and the next toggle threw on the missing account.
+  // `keyringId` is a ref fixed at mount, so there is nothing to re-sync.
   React.useEffect(() => {
     initMnemonics();
-  }, [query]);
+  }, []);
 
   const { keyring, brand } = state;
   const keyringId = useRef<number | null | undefined>(state.keyringId);
