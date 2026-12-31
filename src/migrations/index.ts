@@ -10,6 +10,8 @@ const KEYS = [
   'transactions',
   'txHistory',
   'rpc',
+  'supported_chains',
+  'rabbyMainnetChainList',
 ];
 
 const sortedMigrations = Object.values(migrations).sort((a, b) => {
@@ -21,9 +23,12 @@ export default async function () {
   const currentDataVersion = (await storage.get('dataVersion')) || 0;
   let dataVersion = currentDataVersion;
 
+  // Up to date: nothing to migrate. With `>`, a user already on the latest
+  // version read the stores below and wrote all of them back unchanged on
+  // every service worker start, before the background could report ready.
   if (
     sortedMigrations.length <= 0 ||
-    currentDataVersion > sortedMigrations[sortedMigrations.length - 1].version
+    currentDataVersion >= sortedMigrations[sortedMigrations.length - 1].version
   ) {
     return;
   }

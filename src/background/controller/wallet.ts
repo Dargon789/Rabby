@@ -147,7 +147,7 @@ import {
   findChain,
   findChainByEnum,
   findChainByServerID,
-  getChainList,
+  getChainLists,
 } from '@/utils/chain';
 import { cached } from '../utils/cache';
 import { createSafeService } from '../utils/safe';
@@ -156,7 +156,10 @@ import { t } from 'i18next';
 import { broadcastChainChanged, getWeb3Provider, web3AbiCoder } from './utils';
 import { CoboSafeAccount } from '@/utils/cobo-agrus-sdk/cobo-agrus-sdk';
 import CoboArgusKeyring from '../service/keyring/eth-cobo-argus-keyring';
-import { GET_WALLETCONNECT_CONFIG, allChainIds } from '@/utils/walletconnect';
+import {
+  GET_WALLETCONNECT_CONFIG,
+  getAllChainIds,
+} from '@/utils/walletconnect';
 import { estimateL1Fee } from '@/utils/l2';
 import HdKeyring from '@rabby-wallet/eth-hd-keyring';
 import CoinbaseKeyring from '@rabby-wallet/eth-coinbase-keyring/dist/coinbase-keyring';
@@ -223,7 +226,6 @@ import {
   verifyAcceptOfferTx,
 } from '@/utils/nftVerify';
 import { buildCreateListingTypedData } from '@/utils/nft';
-import { http } from '../utils/http';
 import { getPerpsSDK } from '@/ui/views/Perps/sdkManager';
 import { GNOSIS_SUPPORT_CHAINS } from '@rabby-wallet/gnosis-sdk/dist/api';
 import { syncDbService } from '@/db/services/syncDbService';
@@ -2533,6 +2535,8 @@ export class WalletController extends BaseController {
     switch (key) {
       case 'bridge':
         return bridgeService.getBridgeData() as PersistedStoreMap[Key];
+      case 'chains':
+        return getChainLists() as PersistedStoreMap[Key];
       case 'contactBook':
         return contactBookService.getContactsByMap() as PersistedStoreMap[Key];
       case 'currency':
@@ -3657,10 +3661,7 @@ export class WalletController extends BaseController {
       keyring = new WalletConnect(GET_WALLETCONNECT_CONFIG());
       isNewKey = true;
     }
-    keyring.initConnector(
-      brandName,
-      getChainList('mainnet').map((item) => item.id)
-    );
+    keyring.initConnector(brandName, getAllChainIds());
     let stashId = curStashId;
     if (isNewKey) {
       stashId = this.addKeyringToStash(keyring);
@@ -3673,7 +3674,7 @@ export class WalletController extends BaseController {
           (keyring as WalletConnectKeyring).init(
             address,
             brandName,
-            allChainIds
+            getAllChainIds()
           );
         }
       );
@@ -5370,9 +5371,6 @@ export class WalletController extends BaseController {
     return extensionUpdateService.shouldShowFirstNotice(
       preferenceService.getIsFirstOpen()
     );
-  };
-  getIsNewUser = () => {
-    return preferenceService.getIsNewUser();
   };
   updateIsFirstOpen = () => {
     return preferenceService.updateIsFirstOpen();
@@ -7217,18 +7215,6 @@ export class WalletController extends BaseController {
 
   resetPerpsStore = perpsService.resetStore;
 
-  fetchRemoteConfig = async (): Promise<{
-    switches?: {
-      isPerpsInviteDisabled?: boolean;
-      rabbySyncTour20260403?: boolean;
-    };
-  }> => {
-    const url = appIsProd
-      ? 'https://download.rabby.io/downloads/wallet-config/rabby-extension.json'
-      : 'https://download.rabby.io/downloads/wallet-config-reg/rabby-extension.json';
-
-    return http.get(url).then((res) => res.data);
-  };
   updateDashboardPanelOrder = preferenceService.updateDashboardPanelOrder;
 }
 

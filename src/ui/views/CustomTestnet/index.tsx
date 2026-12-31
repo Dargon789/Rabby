@@ -3,7 +3,6 @@ import {
   TestnetChainBase,
 } from '@/background/service/customTestnet';
 import { useWallet } from '@/ui/utils';
-import { updateChainStore } from '@/utils/chain';
 import { useMemoizedFn, useMount, useRequest, useSetState } from 'ahooks';
 import { Button, message } from 'antd';
 import React from 'react';
@@ -16,6 +15,13 @@ import { Emtpy } from './components/Empty';
 import { useNavigate, useLocation } from 'react-router';
 import { sortBy } from 'lodash';
 import clsx from 'clsx';
+import { ignoreCancelledError } from '@/ui/utils/cancelledRequest';
+
+type CustomTestnetState = {
+  isShowModal: boolean;
+  current?: TestnetChainBase | null;
+  isEdit: boolean;
+};
 
 export const CustomTestnet = ({
   inModal,
@@ -29,15 +35,13 @@ export const CustomTestnet = ({
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [state, setState] = useSetState<{
-    isShowModal: boolean;
-    current?: TestnetChainBase | null;
-    isEdit: boolean;
-  }>({
+  const [state, setState] = useSetState<CustomTestnetState>({
     isShowModal: false,
     current: null,
     isEdit: false,
-    ...(location?.state as any),
+    // Not `as any`: an `any` argument matches ahooks' no-initial-state
+    // overload, which types the state as Partial.
+    ...(location?.state as Partial<CustomTestnetState> | undefined),
   });
 
   const handleAddClick = () => {
@@ -70,11 +74,8 @@ export const CustomTestnet = ({
       current: null,
       isEdit: false,
     });
-    const list = await runGetCustomTestnetList();
+    await runGetCustomTestnetList();
     onChange?.();
-    updateChainStore({
-      testnetList: list,
-    });
     wallet.clearPageStateCache();
   });
 
@@ -92,11 +93,8 @@ export const CustomTestnet = ({
         </div>
       ),
     });
-    const list = await runGetCustomTestnetList();
+    await runGetCustomTestnetList();
     onChange?.();
-    updateChainStore({
-      testnetList: list,
-    });
   });
 
   const handleEditClick = useMemoizedFn(async (item: TestnetChain) => {
@@ -160,7 +158,9 @@ export const CustomTestnet = ({
               key={item.id}
               className="bg-r-neutral-card1"
               onEdit={handleEditClick}
-              onRemove={handleRemoveClick}
+              onRemove={(item) => {
+                handleRemoveClick(item).catch(ignoreCancelledError);
+              }}
               editable
             />
           ))}
@@ -198,7 +198,9 @@ export const CustomTestnet = ({
             },
           });
         }}
-        onConfirm={handleConfirm}
+        onConfirm={() => {
+          handleConfirm().catch(ignoreCancelledError);
+        }}
       />
     </div>
   );

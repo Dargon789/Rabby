@@ -1,10 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClientProvider } from '@tanstack/react-query';
 import BigNumber from 'bignumber.js';
 import Views from './router';
 import { getUiType } from 'ui/utils';
-import eventBus from '@/eventBus';
 import * as Sentry from '@sentry/react';
 import i18n, { addResourceBundle, changeLanguage } from 'src/i18n';
 import browser from 'webextension-polyfill';
@@ -12,12 +11,23 @@ import browser from 'webextension-polyfill';
 import { initializeSwapStore } from './state/swap';
 import { initializeExchangeStore } from './state/exchange';
 import { initializeWalletStatusStore } from './state/walletStatus';
-import { initializeChainsStore, useChainsStore } from './state/chains';
+import { initializeChainsStore } from './state/chains';
 import { initializeBizStores } from './state/initializeBizStores';
 
 import { isManifestV3 } from '@/utils/env';
-import { updateChainStore } from '@/utils/chain';
 import { getSentryConfig } from '@/utils/sentry-config';
+import {
+  isExtensionContextInvalidated,
+  reloadExtension,
+  sendMessageUnlessContextLost,
+} from '@/ui/utils/extensionContext';
+import {
+  BOOTSTRAP_REPORT_SAMPLE_RATE,
+  BootstrapReloadRecord,
+  readBootstrapReload,
+  shouldReportBootstrap,
+  writeBootstrapReload,
+} from '@/ui/utils/bootstrapReport';
 import { Button, ConfigProvider } from 'antd';
 import { AntdProvider } from './style/AntdProvider';
 import { wallet } from './wallet';
@@ -33,8 +43,7 @@ Sentry.init(getSentryConfig());
 function initAppMeta() {
   const head = document.querySelector('head');
   const icon = document.createElement('link');
-  icon.href =
-    'https://static-assets.debank.com/files/10eaa959-f65a-4488-8b5a-976aa189bcc4.png';
+  icon.href = '/images/favicon-latest.png';
   icon.rel = 'icon';
   head?.appendChild(icon);
   const name = document.createElement('meta');
@@ -48,11 +57,6 @@ function initAppMeta() {
 }
 
 initAppMeta();
-
-eventBus.addEventListener('syncChainList', (params) => {
-  useChainsStore.getState().setField(params);
-  updateChainStore(params);
-});
 
 const rootContainer = document.getElementById('root');
 const root = rootContainer ? createRoot(rootContainer) : null;
@@ -92,39 +96,8 @@ const bootstrapStatus = {
   timedOut: false,
 };
 
-// Counts Reload clicks on the timeout fallback until a later bootstrap
-// succeeds. `runtime.reload()` tears the page down before a Sentry request can
-// flush, so the outcome is reported by the next UI page that boots instead.
-// localStorage (not `browser.storage`) because it survives the reload and still
-// works when the page's extension context is already invalidated.
-const BOOTSTRAP_RELOAD_KEY = 'bootstrapReload';
-
-type BootstrapReloadRecord = {
-  attempts: number;
-  lastReloadAt: number;
-  lastReloadError?: string;
-};
-
-const readBootstrapReload = (): BootstrapReloadRecord | null => {
-  try {
-    const raw = localStorage.getItem(BOOTSTRAP_RELOAD_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-};
-
-const writeBootstrapReload = (record: BootstrapReloadRecord | null) => {
-  try {
-    if (record) {
-      localStorage.setItem(BOOTSTRAP_RELOAD_KEY, JSON.stringify(record));
-    } else {
-      localStorage.removeItem(BOOTSTRAP_RELOAD_KEY);
-    }
-  } catch {
-    // Diagnostics only; never block the reload on storage.
-  }
-};
+// Only a sample of page loads report (`BOOTSTRAP_REPORT_SAMPLE_RATE`).
+const reportBootstrap = shouldReportBootstrap();
 
 // Set once this page has issued `runtime.reload()`. The reload is async: the
 // background stops first, which rejects the wallet calls `main` is stuck on, so
@@ -132,15 +105,25 @@ const writeBootstrapReload = (record: BootstrapReloadRecord | null) => {
 // invalidated, before the browser gets round to closing the page.
 let reloadRequested = false;
 
+// Returns false when this page has lost its extension context, where only
+// closing it and opening Rabby again helps.
 const reloadFromBootstrapFallback = () => {
   const record: BootstrapReloadRecord = {
     attempts: (readBootstrapReload()?.attempts ?? 0) + 1,
     lastReloadAt: Date.now(),
+    sampled: reportBootstrap,
   };
   writeBootstrapReload(record);
   try {
-    browser.runtime.reload();
+    if (!reloadExtension()) {
+      writeBootstrapReload({
+        ...record,
+        lastReloadError: 'Extension context invalidated.',
+      });
+      return false;
+    }
     reloadRequested = true;
+    return true;
   } catch (e) {
     writeBootstrapReload({
       ...record,
@@ -153,19 +136,15 @@ const reloadFromBootstrapFallback = () => {
 
 const getBootstrapDiagnostics = () => {
   const reload = readBootstrapReload();
-  let runtimeContext = 'valid';
-  try {
-    // Chrome clears `runtime.id` once the page is detached from the extension.
-    if (!browser.runtime?.id) runtimeContext = 'invalidated';
-  } catch {
-    runtimeContext = 'invalidated';
-  }
   return {
     tags: {
       bootstrap_step: bootstrapStatus.step,
       bootstrap_last_result: bootstrapStatus.lastResult,
-      runtime_context: runtimeContext,
+      runtime_context: isExtensionContextInvalidated()
+        ? 'invalidated'
+        : 'valid',
       bootstrap_reload_attempts: reload?.attempts ?? 0,
+      sample_rate: BOOTSTRAP_REPORT_SAMPLE_RATE,
     },
     extra: {
       ...bootstrapStatus,
@@ -177,6 +156,12 @@ const getBootstrapDiagnostics = () => {
   };
 };
 
+const captureBootstrapMessage = (message: string) => {
+  if (reportBootstrap) {
+    Sentry.captureMessage(message, getBootstrapDiagnostics());
+  }
+};
+
 const main = async () => {
   bootstrapStatus.step = 'swapStore';
   const walletStatusInitialization = initializeWalletStatusStore().catch(
@@ -185,6 +170,10 @@ const main = async () => {
       Sentry.captureException(e);
     }
   );
+  const chainsInitialization = initializeChainsStore().catch((e) => {
+    console.error('[main] chains store initialization failed', e);
+    Sentry.captureException(e);
+  });
   try {
     await initializeSwapStore();
   } catch (e) {
@@ -194,12 +183,13 @@ const main = async () => {
     console.error('[main] swap store hydration failed', e);
     Sentry.captureException(e);
   }
+  bootstrapStatus.step = 'chainsStore';
+  await chainsInitialization;
   bootstrapStatus.step = 'walletStatus';
   await walletStatusInitialization;
 
   void initializeBizStores();
   void initializeExchangeStore();
-  void initializeChainsStore();
 
   if (getUiType().isPop) {
     wallet
@@ -251,36 +241,56 @@ const main = async () => {
   bootstrapStatus.step = 'done';
   if (readBootstrapReload()) {
     // A Reload from the timeout fallback got the extension booting again.
-    Sentry.captureMessage(
-      'bootstrap recovered after reload',
-      getBootstrapDiagnostics()
-    );
+    captureBootstrapMessage('bootstrap recovered after reload');
     writeBootstrapReload(null);
   } else if (bootstrapStatus.timedOut) {
     // Separates a slow start that recovered from one that never did.
-    Sentry.captureMessage(
-      'bootstrap recovered after timeout',
-      getBootstrapDiagnostics()
-    );
+    captureBootstrapMessage('bootstrap recovered after timeout');
   }
 };
 
 const BOOTSTRAP_TIMEOUT = 10_000;
 
 const BootstrapTimeoutFallback = () => {
+  const [contextInvalidated, setContextInvalidated] = useState(
+    isExtensionContextInvalidated
+  );
   return (
     <div className="fixed inset-0 flex flex-col items-center justify-center gap-[16px] bg-rb-neutral-bg-2">
       <div className="p-[20px] flex flex-col items-center gap-[16px] max-w-full text-center">
         <h2 className="text-r-neutral-title-1">Rabby failed to start</h2>
-        <p className="text-r-neutral-body">
-          The extension background is not responding. Please reload the
-          extension and try again.
-        </p>
-        <Button type="primary" onClick={reloadFromBootstrapFallback}>
-          Reload
-        </Button>
+        {contextInvalidated ? (
+          <p className="text-r-neutral-body">
+            {i18n.t('global.reopenRabbyAfterContextLoss')}
+          </p>
+        ) : (
+          <>
+            <p className="text-r-neutral-body">
+              The extension background is not responding. Please reload the
+              extension and try again.
+            </p>
+            <Button
+              type="primary"
+              onClick={() => {
+                if (!reloadFromBootstrapFallback()) {
+                  setContextInvalidated(true);
+                }
+              }}
+            >
+              Reload
+            </Button>
+          </>
+        )}
       </div>
     </div>
+  );
+};
+
+const showBootstrapFallback = () => {
+  root?.render(
+    <AntdProvider>
+      <BootstrapTimeoutFallback />
+    </AntdProvider>
   );
 };
 
@@ -289,12 +299,8 @@ const BootstrapTimeoutFallback = () => {
 // renders; if the app renders later anyway, it replaces this fallback.
 const bootstrapTimeoutTimer = setTimeout(() => {
   bootstrapStatus.timedOut = true;
-  Sentry.captureMessage('bootstrap timeout', getBootstrapDiagnostics());
-  root?.render(
-    <AntdProvider>
-      <BootstrapTimeoutFallback />
-    </AntdProvider>
-  );
+  captureBootstrapMessage('bootstrap timeout');
+  showBootstrapFallback();
 }, BOOTSTRAP_TIMEOUT);
 
 const runMain = () => {
@@ -312,8 +318,15 @@ const bootstrap = () => {
   }
 
   bootstrapStatus.attempts += 1;
-  browser.runtime
-    .sendMessage({ type: 'getBackgroundReady' })
+  const ready = sendMessageUnlessContextLost({ type: 'getBackgroundReady' });
+  if (!ready) {
+    // This page can never reach the background again (RABBY-5DX): ask the
+    // user to reopen Rabby now instead of retrying until the timeout.
+    clearTimeout(bootstrapTimeoutTimer);
+    showBootstrapFallback();
+    return;
+  }
+  ready
     .then((res) => {
       if (!res) {
         bootstrapStatus.lastResult = 'not_ready';
